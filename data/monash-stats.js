@@ -6,6 +6,6 @@ export default {
 "majors":103,
 "minors":128,
 "extended":27,
-"candidates":1900,
-"pending":1600,
+"candidates":1888,
+"pending":1505,
 }

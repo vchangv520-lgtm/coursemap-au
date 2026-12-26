@@ -139,8 +139,11 @@ export function degreeCheck(school,track,plan,areas,entries,full) {
     warnings.push('2028 年起按双学期模拟，实际开课和论文安排须复核。')
   }
   const major=areas.find(a=>a.kind==='major')
-  if(major)for(const {code,course} of entries){
-    if(course.onlyMajors?.length&&!course.onlyMajors.includes(major.id))errors.push(code+' 不向当前主修开放。')
+  for(const {code,course} of entries){
+    if(course.onlyMajors?.length&&!course.onlyMajors.includes(major?.id)){
+      const names=course.onlyMajors.map(k=>school.areaMap.get(k)?.name||k)
+      errors.push(code+' 仅向 '+names.join('、')+' 主修开放。')
+    }
   }
   progress.push(...allocateAreas(areas,entries,school.id))
   for(const report of progress){

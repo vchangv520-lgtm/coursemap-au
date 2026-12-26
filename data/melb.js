@@ -154,8 +154,8 @@ const engYear = () => [
 ]
 // Grouping degree and specialisation requirements in the same slots avoids duplicate credit.
 const csYear2 = () => [
-  [select('COMP20007',algorithm),core('SWEN20003'),y2('MAST20006'),broad('FNCE10002')],
-  [core('INFO20003'),core('COMP20008'),y2('MAST20005'),broad('MGMT20001')]
+  [select('COMP20007',algorithm),core('SWEN20003'),y2('MAST20036'),broad('FNCE10002')],
+  [core('INFO20003'),core('COMP20008'),y2('MAST20006'),broad('MGMT20001')]
 ]
 const software = () => [core('COMP30023'),core('SWEN30006')]
 const project = () => [core('COMP30026'),cap('COMP30022')]
@@ -224,8 +224,8 @@ const tracks = [
   make('applied','Applied Mathematics','应用数学','applied-mathematics',
     '87.5 分主修。向量微积分和微分方程须按顺序完成，再学习科学计算、数学建模及应用专题。',[
       csYear(),[
-        [analytics(),vectorCalc(),y2('COMP20007'),broad('FNCE10002')],
-        [core('MAST20030'),y2('COMP20008'),y2('INFO20003'),broad('MGMT20001')]
+        [analytics(),vectorCalc(),y2('MAST20036'),broad('FNCE10002')],
+        [core('MAST20030'),y2('COMP20008'),y2('COMP20003'),broad('MGMT20001')]
       ],[
         [core('MAST30030'),select('MAST30021',['MAST30031','MAST30032']),y3('COMP30027'),broad('MUSI20149')],
         [core('MAST30028'),select('MAST30031',['MAST30021','MAST30032']),y3('COMP30019'),spare('COMP30026')]
@@ -234,8 +234,8 @@ const tracks = [
   make('pure','Pure Mathematics','纯数学','pure-mathematics',
     '87.5 分主修。先完成实分析和向量微积分，再进入群论、代数与抽象空间。示例保留编程和算法作为理科选修。',[
       csYear(),[
-        [analytics(),vectorCalc(),y2('COMP20007'),broad('FNCE10002')],
-        [core('MAST20022'),y2('COMP20008'),y2('INFO20003'),broad('MGMT20001')]
+        [analytics(),vectorCalc(),y2('MAST20036'),broad('FNCE10002')],
+        [core('MAST20022'),y2('COMP20008'),y2('COMP20003'),broad('MGMT20001')]
       ],[
         [core('MAST30005'),select('MAST30024',['MAST30021','MAST30028']),y3('COMP30027'),broad('MUSI20149')],
         [core('MAST30026'),select('MAST30021',['MAST30024','MAST30028']),y3('COMP30026'),spare('COMP30019')]
@@ -321,6 +321,7 @@ export default {
     'Parkville 三年制 300 分，首学期须修 SCIE10005 并完成 Joining Melbourne Modules。本科不含荣誉年。',
     '按 2027 手册，须完成一个主修，至多一个本科专项。理科至少 225 分，其中一级和二级各至少 62.5 分，三级至少 75 分。主修包括二级至少 25 分、三级至少 50 分。',
     '一级课程总计至多 125 分。一级理科课覆盖至少两个领域，每个领域至多 37.5 分。广度课 50–62.5 分，其中一级上限按 2027 入学手册为 37.5 分。',
+    '2028 年起 COMP30026 除算法课外，还须先修 MAST20036。2027 S1 的 ECON10004 不向 BSc 开放。',
     '数学默认从 MAST10005 起步，适用于满足 Mathematical Methods 25 分或同等条件的学生。若已有 Specialist Mathematics 29 分或同等资格，可把该位置换成理科课。进阶数学、物理背景和成绩门槛须自行核对。',
     '进阶前按上一等级已修 50 分检查。若将算法课从 COMP20007 换到 COMP20003，可先暂时移除前者，把空位与第二学期的双学期开课科目互换，再选择后者。',
     '2028 年起沿用 2027 年学期预排。选课前请核实年级进阶、审批、名额和当年开课情况。未能逐科核实的条件只用于草稿。',

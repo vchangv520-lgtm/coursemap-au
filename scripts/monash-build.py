@@ -3,7 +3,7 @@ Usage: python3 scripts/monash-build.py /path/to/private-cache
 Checks all search IDs, links, endpoints, branch totals and referenced subject codes.
 Only derived rules, factual metadata and short generated factual summaries are exported.
 """
-import argparse, collections, itertools, json, re, runpy
+import argparse, collections, hashlib, itertools, json, re, runpy
 from math import prod
 from pathlib import Path
 
@@ -305,6 +305,48 @@ def inline_units(text,out,known,risk,facts):
     return True
 
 
+# Curated enrolment clauses are keyed by course and by the exact wording of
+# the 2027 condition. An edited or removed clause must be checked again.
+CURATED_PATH=Path(__file__).with_name('monash-handbook-rules.json')
+CURATED=json.loads(CURATED_PATH.read_text()) if CURATED_PATH.exists() else {}
+
+def describe(c):
+    if isinstance(c,str):return c
+    if 'wamOver' in c:return 'WAM > '+str(c['wamOver'])
+    if 'wam' in c:return 'WAM ≥ '+str(c['wam'])
+    if 'permission' in c:return c['permission']
+    if 'mark' in c:return c['unit']+' ≥ '+str(c['mark'])
+    for group,sep in [('all',' 且 '),('any',' 或 ')]:
+        if group in c:
+            return sep.join(('（'+describe(v)+'）') if isinstance(v,dict) and ('all' in v or 'any' in v) else describe(v) for v in c[group])
+    parts=[]
+    if c.get('same'):parts.append('可同修')
+    if c.get('department'):parts.append(c['department'])
+    if c.get('levels'):parts.append('Level '+' / '.join(map(str,c['levels'])))
+    if c.get('prefixes'):parts.append('/'.join(c['prefixes'])+' 系列')
+    if c.get('faculties'):parts.append(' / '.join(c['faculties'])+' 学院')
+    if c.get('otherFaculty'):parts.append(c['otherFaculty']+' 以外的学院')
+    if c.get('orPrefix'):parts.append('或 '+c['orPrefix']+' 系列')
+    if c.get('area'):parts.append(c['area']+' 课程组')
+    if c.get('units'):parts.append('、'.join(c['units'])+' 中')
+    if c.get('include'):parts.append('也可计入 '+'、'.join(c['include']))
+    if c.get('omit'):parts.append('不含 '+'、'.join(c['omit']))
+    parts.append('至少 '+str(c['cp'])+' cp')
+    if c.get('average'):parts.append('平均分 ≥ '+str(c['average']))
+    return ' '.join(parts)
+
+def clause_effect(item,out,risk,facts):
+    if item.get('blocked'):out['blocked']=item['blocked']
+    if item.get('note'):facts.append(item['note'])
+    if item.get('review'):risk.add(item['review'])
+    if item.get('condition'):
+        rule=item['condition']
+        if 'permission' in str(rule):risk.add('所列特殊资格或豁免路径须获学院确认。')
+        if 'average' in str(rule) or 'mark' in str(rule):risk.add('须核实各科实际成绩及学校的平均分认定。')
+        out.setdefault('pathways',[]).append(rule)
+        facts.append('先修条件为 '+describe(rule))
+
+
 def parse_text(doc,out,known,risk,facts,notes):
     code=doc['code']
     for x in doc.get('enrolment_rules',[]): notes.append(clean(x.get('description')))
@@ -315,8 +357,36 @@ def parse_text(doc,out,known,risk,facts,notes):
         if re.search(r'requisit|prohibition|not permitted|elective|permission|approval|prior to|available (?:to|only)|must have|must be|enrolment|entry test|placement|restric|enrol in|eligible|quota|interview|application|students enrolled',q,re.I):
             notes.append(q)
     # Unit-level restrictions can coexist with structured unit prerequisites.
+    pending=dict(CURATED.get(code,{}))
     for text in dict.fromkeys(conditions(notes)):
+        rule=pending.pop(hashlib.sha256(text.encode()).hexdigest(),None)
+        if rule is not None:
+            clause_effect(rule,out,risk,facts)
+            continue
         if not text:continue
+        if text in ('For students who commenced in the BA prior to 2027, this unit contributes towards meeting Professional Future requirements.',
+                    'This is a Bachelor of Arts - Career focused portfolio studies unit.',
+                    'More information on this unit is available here .',
+                    'Please contact Arts Student Services for advice.',
+                    'Corequisite: Must be enrolled in an Undergraduate Degree',
+                    '• refer to the non-standard dates website for the census date and information regarding financial penalties.'):continue
+        if text=='Prerequisite: Or equivalent units':
+            facts.append('或经认可的等效科目')
+            continue
+        if text=='This unit is not offered in 2027.':
+            out['notOffered2027']=True
+            risk.add('2027 年停开，后续学期须核实。')
+            continue
+        if text.startswith(('As this unit is taught in intensive mode, please note:', 'If undertaking this unit in intensive mode please note:',
+                            'This unit is taught either in intensive mode or across standard teaching periods.')):
+            risk.add('密集班请核实上课时间、负荷与退选截止日期。')
+            continue
+        if text.startswith('This unit is an international study program') and 'requires an application' in text:
+            risk.add('海外学习项目须申请，可能另收费。')
+            continue
+        if text=='If this is your language entry point, this unit requires a language entry level test .':
+            risk.add('若以本课作为语言学习起点，须参加分级测试。')
+            continue
         if inline_units(text,out,known,risk,facts):continue
         restriction=restricted_to_degree(text)
         if restriction:out.setdefault('blocked',restriction)
@@ -377,6 +447,7 @@ def parse_text(doc,out,known,risk,facts,notes):
             risk.add('须核实'+'、'.join(sorted(fields))+'。')
         else:
             risk.add('手册另有文字注册条件或特殊说明，须逐项核实。')
+    if pending:raise ValueError('Recheck updated 2027 clauses for '+code)
 
 
 def offering(doc,out,risk):
@@ -506,6 +577,8 @@ def unit(doc,index,known):
                   'Faculty of Medicine, Nursing and Health Sciences','Faculty of Art, Design and Architecture',
                   'Faculty of Science','Faculty of Information Technology'):
                 risk.add('须核实开课单位对跨院修读的规定。')
+    if doc.get('academic_org',{}).get('value'):
+        out['department']=clean(doc['academic_org']['value'])
     rules(doc,out,known,risk,facts,notes)
     parse_text(doc,out,known,risk,facts,notes)
     degree_rules(code,out,known,risk,facts)

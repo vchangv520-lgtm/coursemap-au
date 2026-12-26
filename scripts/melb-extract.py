@@ -397,6 +397,7 @@ def rule_text(r):
     if 'wam'in r:return 'WAM ≥ '+str(r['wam'])
     if 'points'in r or 'average'in r or 'subjects'in r:
         where=[]
+        if 'pool'in r:where.append({'science':'理科','breadth':'广度'}[r['pool']])
         if 'levels'in r:where.append('Level '+ '/'.join(map(str,r['levels'])))
         if 'areas'in r:where.append('/'.join(r['areas']))
         if 'exceptCourses'in r:where.append('（不含'+'、'.join(r['exceptCourses'])+'）')
@@ -734,6 +735,13 @@ def official_exclude(code,items,course):
     recorded=override(code,'non',items,course)
     if recorded is not None:return recorded
     if none_text(items):return []
+    # Six-digit legacy subjects cannot be picked in 2027. Preserve the old
+    # exclusions for students with credit, without inferring modern equivalents.
+    if items and all(isinstance(s,str) and re.fullmatch(r'\d{3}[- ]?\d{3}\s+[^.]+',s)
+                     and not re.search(CODE+r'|\b(if|after|unless|may|before|concurrent)\b',s,re.I) for s in items):
+        old=[re.match(r'\d{3}[- ]?\d{3}',v)[0] for v in items]
+        course['note']=notes([course.get('note'),'与旧课程 '+ '、'.join(old)+' 互斥，已有旧学分请另核实'])
+        return []
     if items and items[0]=='Non-allowed subjects':return official_exclude(code,items[1:],course)
     if code=='PHYC10009' and '25 or more in VCE Physics' in str(items):
         course['note']='VCE Physics 3/4 达到 25 分或同等水平的学生须改选 PHYC10003。'
@@ -1116,6 +1124,42 @@ def index_period(x):
     names={'semester-1':'Semester 1','semester-2':'Semester 2','summer':'Summer Term','winter':'Winter Term'}
     return ', '.join(names.get(s,s) for s in x.get('offerings',{}).get('2027',[]))
 
+def other_requirements(code,course,site,review):
+    # The printed 2027 pages contain binding conditions in the overview,
+    # enrolment and subject notes, outside the three requisite fields.
+    raw=text(site)
+    def verify(phrase):
+        if phrase not in raw:raise ValueError('Recheck additional eligibility note for '+code)
+    if code=='COMP30026':
+        verify('From 2028, MAST20036')
+        course['futurePre']=[dict(year=2028,rule='MAST20036')]
+    if code=='ECON10004':
+        verify('Semester 1 2027')
+        verify('restricted to students admitted into the B-COM and B-ARTS')
+        course['excludedOfferings']=['2027-S1']
+        review.append('2027 S1 只对指定的商科和文科学生开放。其他班次仍受名额限制')
+    if code=='AGRI20045':
+        verify('Participants must be 18 years or over')
+        review.append('须年满 18 岁，参与酒类品评，并参加整周的集中教学')
+    if code=='CHEM10004':
+        verify('high level of achievement in CHEM10007')
+        review.append('另有 S2 特批路径，须 CHEM10007 表现优异、冬假完成 CHEM10003 指定模块并获许可')
+    if code=='GEOG30024':
+        verify('121-494')
+        course['note']=notes([course.get('note'),'已修旧课 121-494 不能再计分'])
+    if code=='ANSC30009':
+        verify('vaccinated against Q Fever')
+        review.append('校方有 Q 热疫苗接种准入要求，请核实证明')
+    if code.startswith('VETS3') and code!='VETS30033':
+        verify('documented immunity to Q Fever')
+        review.append('另有破伤风接种和 / 或 Q 热免疫证明要求，须按官方条款核实')
+    if code=='PHRM20001' and 'exemption is not possible' in raw:review.append('含不可豁免的动物实验，须核实参与要求')
+    if code=='BIOM30003' and 'availability of a supervisor' in raw:review.append('必须先落实研究导师')
+    quota=re.search(r'(?:enrolment )?quota of (\d[\d,]*) students?( per semester)?',raw,re.I)
+    if quota:review.append(('每学期' if quota[2] else '')+'限额 '+quota[1]+' 人，须核对当期遴选安排')
+    if re.search('application is required|enrolment is by application|permission required|by permission only|by audition|must apply|may only be taken with permission|must have permission',raw,re.I):
+        review.append('单科另有申请、试选或许可要求')
+
 def table_row(code,course,site):
     if text(site.select_one('select#handbook-year [selected]'))!='2027':
         raise ValueError('Unexpected year for '+code)
@@ -1206,6 +1250,14 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         direct=None
         if site and code in text(site.h1):
             table_row(code,course,site)
+            if code in breadth:
+                panels=[el for el in site.select('.accordion__hidden') if text(el.find_previous_sibling())=='Breadth options']
+                if any(el.select_one('a[href$="/courses/b-sci"]') for el in panels):
+                    direct_facts['breadthConfirmed']+=1
+                    course['breadthConfirmed']=True
+                else:
+                    review.append('BSc 广度课目录已列入，单科页广度清单未能复核，请以学院确认为准')
+                    direct_facts['breadthMismatch']+=1
             if course.get('termConflict'):review.append('单科页与目录开课时间不一致，暂按单科页列示，须复查')
             direct=sections(site)
             direct_facts['pages']+=1
@@ -1254,6 +1306,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         else:
             course['source']='listing'
             review.append('尚未完整解析该课的先修、同修和互斥条件')
+        if site:other_requirements(code,course,site,review)
         if course.get('extraReview'):review.append(course.pop('extraReview'))
         if course.get('restrictedReason'):
             blocked.append(course.pop('restrictedReason'))
@@ -1278,7 +1331,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
                     review.append('所需课程 '+' 或 '.join(options)+' 未列入本学位 2027 科目表，需核实先前学分或替代资格')
         if course.get('verifyPhysics'):review.append('须核实高中物理成绩是否限制选修')
         if code=='CHEM10007':review.append('须核实高中化学成绩是否限制选修')
-        if 'mark' in str([pre,co]):review.append('有成绩门槛，须核实实际成绩')
+        if re.search(r"'(?:mark|wam|average)'",str([pre,co])):review.append('有成绩门槛，须核实实际成绩')
         if 'high' in str([pre,co]):review.append('须核实高中成绩或等效资格')
         if code.startswith('VETS3') and code!='VETS30033':review.append('须经兽医学方向选拔')
         if site and direct:
@@ -1316,6 +1369,25 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         course['review']=notes(review)
         course['blocked']=' '.join(blocked)
         courses[code]=clean(course)
+    # Keep each listed course visible. Exclude routes which necessarily pass
+    # through a retired or programme-restricted unit in this intake. Never
+    # infer that an unlisted equivalence, approval or transfer has been granted.
+    changed=True
+    while changed:
+        changed=False
+        for code,course in courses.items():
+            if course.get('blocked') or course.get('source')!='handbook':continue
+            for row in course.get('pre',[])+course.get('co',[]):
+                options=[row] if isinstance(row,str) else row
+                if options and all(courses.get(k,{}).get('blocked') for k in options):
+                    names='、'.join(options)
+                    if re.search(r'替代|经认可|审批|许可|豁免|等效',course.get('note','')+course.get('requirement','')):
+                        course['review']=notes([course.get('review'),'常规路径无法完成 '+names+'，须确认替代资格'])
+                    else:
+                        course['blocked']='必需的 '+names+' 不向本届 BSc 开放或已停开，常规路径无法满足。'
+                        direct_facts['restricted']+=1
+                        changed=True
+                    break
     return courses,science,breadth,direct_facts
 
 PMS='https://github.com/pickmysubjects/pickmysubjects.github.io/tree/b5e531ee6e9bfdf2815d77867d94e02434e37fb4/data'

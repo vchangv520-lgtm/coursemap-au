@@ -1,5 +1,5 @@
 import {selectedAreas,titled,courseStatus} from './catalogue.js'
-import {schedule,pickValue,completedBefore} from './schedule.js'
+import {schedule,pickValue,completedBefore,possible} from './schedule.js'
 import {degreeCheck,groupShortage} from './degree.js'
 import {checkMarks} from './eligibility.js'
 
@@ -51,6 +51,7 @@ export function resolve(school, plan) {
     const {id, code, course:c, term, index} = e
     const add = (key, reason) => issues.push({id, key:id + '/' + code + '/' + key, reason, code})
     const before = entries.filter(other => completedBefore(other,index))
+    if (c.excludedOfferings?.includes(e.year+'-'+term))add('excludedOffering',e.year+' '+term+' 不向本学位开放')
     if (c.no2027&&e.year===2027)add('no2027','2027 年不开设')
     if (c.blocked)add('blocked', c.blocked)
     if (entries.filter(o=>o.code===code).length>(c.repeatLimit||1)||entries.some(o=>o.code===code&&o.id!==id&&o.index===index)) add('dup', '同一门课不能重复计分')
@@ -84,6 +85,62 @@ export function resolve(school, plan) {
 }
 
 export const replace=pickValue
+
+// Mutual mandatory corequisites cannot be entered one at a time. Only add
+// members of the same directed cycle. A choice of alternatives is left to the
+// student. Do not treat an existing selection as an available slot.
+const coCache = new WeakMap()
+export function jointCourses(school,code){
+  if(!school.courses[code]?.co?.length)return []
+  let cache=coCache.get(school)
+  if(!cache){cache=new Map();coCache.set(school,cache)}
+  if(cache.has(code))return cache.get(code)
+  function closure(start,seen=new Set()){
+    for(const dep of school.courses[start]?.co||[]){
+      const codes=group(dep)
+      if(codes.length!==1||seen.has(codes[0]))continue
+      seen.add(codes[0])
+      closure(codes[0],seen)
+    }
+    return seen
+  }
+  const cycle=[...closure(code)].filter(k=>k!==code&&closure(k).has(code))
+  cache.set(code,cycle)
+  return cycle
+}
+
+export function proposeChoice(m,e,code){
+  let plan=replace(m.plan,e.id,code)
+  const result={plan,added:[],reason:''}
+  const linked=jointCourses(m.school,code)
+  if(!linked.length)return result
+  const needed=linked.filter(k=>!m.entries.some(o=>o.id!==e.id&&o.code===k&&o.index===e.index))
+  if(!needed.length)return result
+  const space=m.slots.filter(o=>o.index===e.index&&o.id!==e.id&&!o.code&&!o.extra)
+  const used=new Map()
+  const place=(k,seen)=>{
+    for(const slot of space){
+      if(seen.has(slot.id)||slot.target!==m.school.courses[k]?.credit||!possible(slot.slot,k))continue
+      seen.add(slot.id)
+      if(!used.has(slot.id)||place(used.get(slot.id),seen)){
+        used.set(slot.id,k)
+        return true
+      }
+    }
+    return false
+  }
+  if(!needed.every(k=>place(k,new Set()))){
+    result.reason='须与 '+needed.join('、')+' 同期修读，请先腾出相应空位。'
+    return result
+  }
+  for(const [id,k] of used)plan=replace(plan,id,k)
+  return {plan,added:[...used.values()],reason:''}
+}
+
+export function choiceConflict(m,e,code){
+  const proposal=proposeChoice(m,e,code)
+  return proposal.reason||blockReason(m,proposal.plan)
+}
 
 export function swap(plan, a, b) {
   const order = plan.order.slice()

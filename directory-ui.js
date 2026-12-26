@@ -1,7 +1,7 @@
 import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js'
 import {kindNames,poolNames,courseStatus} from './catalogue.js'
 import {allocate,areaFit} from './degree.js'
-import {replace,blockReason,choices,formatTerm,resolve} from './engine.js'
+import {proposeChoice,choiceConflict,blockReason,choices,formatTerm,resolve} from './engine.js'
 import {possible,shifted,specialPeriods,timeCode} from './schedule.js'
 
 const $=q=>document.querySelector(q)
@@ -79,9 +79,13 @@ export function degreeStats(m) {
 
 export function pendingText(m,e,code) {
   const c=m.school.courses[code]
+  if(c.co?.length){
+    const {added}=proposeChoice(m,e,code)
+    if(added.length)return ['将一起填入本学期空位的同修课为 '+added.join('、')+'。',...new Set([code,...added].map(k=>courseStatus(m.school.courses[k],m.school,e.year)).filter(Boolean))].join(' ')
+  }
   if(e.type==='方向选修'&&c.approval)return c.approval
   if(!e.code&&m.missing===1&&m.progress.some(r=>r.short.length)){
-    const result=resolve(m.school,replace(m.plan,e.id,code))
+    const result=resolve(m.school,proposeChoice(m,e,code).plan)
     if(result.progress.some(r=>r.short.length))return [c.review,'填入后仍有方向课组未满足，请到方向进度继续调整。'].filter(Boolean).join(' ')
   }
   if(!/^[ST][123]$/.test(e.term))return [c.review,'特殊教学期须另核实起止日期、先修完成时间与学期负荷。'].filter(Boolean).join(' ')
@@ -103,7 +107,7 @@ export function chooseCourse(show,m,p,e,seed='') {
   function check(code) {
     if(!result.has(code)) {
       const c=s.courses[code]
-      const reason=code===e.code?'':c.blocked||blockReason(m,replace(m.plan,e.id,code))
+      const reason=code===e.code?'':c.blocked||choiceConflict(m,e,code)
       const pending=reason?'':pendingText(m,e,code)
       result.set(code,{reason,pending})
     }
@@ -168,7 +172,7 @@ export function placeCourse(show,models,s,code) {
     const slots=m.slots.filter(e=>!e.extra&&possible(e.slot,code))
     return `<h4>${p+1} · ${esc(m.track.zh)}</h4>`+
       (slots.map(e=>{
-        const why=e.code===code?'已在此处':blockReason(m,replace(m.plan,e.id,code))
+        const why=e.code===code?'已在此处':choiceConflict(m,e,code)
         return action('choose:'+p+':'+e.id+':'+code,
           `<span class="text"><b>${stamp(e)} · ${e.type} · ${e.code||'空位'}</b>
           <small class="${why?'warn-text':'ok'}">${esc(why||(pendingText(m,e,code)?'仅可保存为待核实草稿':'无已知冲突'))}</small></span>`+

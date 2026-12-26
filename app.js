@@ -4,7 +4,7 @@ import {shifted,specialPeriods,timeCode,completedBefore} from './schedule.js'
 import {kindNames,poolNames} from './catalogue.js'
 import {areaButton} from './ui.js'
 import {actualPeriods,sourceLabel,degreeStats,matches,select,optionalPeriods,chooseCourse,coverage,areaDetails,pendingText,placeCourse,searchable,libraryFilters,renderResults} from './directory-ui.js'
-import {entryYear,formatTerm,credits,group,choices,level,isChoice,preset,resolve,replace,swap,blockReason,newIssues} from './engine.js'
+import {entryYear,formatTerm,credits,group,choices,level,isChoice,preset,resolve,replace,swap,blockReason,newIssues,proposeChoice} from './engine.js'
 import {fields} from './eligibility.js'
 import {topics} from './topics.js'
 import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js'
@@ -450,10 +450,9 @@ function gradeFields(s,plan){
     }
     return rows
   }
-  if(s.id!=='melb')return rows
   const visit=(rule,target)=>{
     if(!rule||typeof rule!=='object')return
-    if(rule.course&&rule.mark)add(rule.course,'用于 '+target+' 的成绩路径，须达到 '+rule.mark+' 分')
+    if((rule.course||rule.unit)&&rule.mark)add(rule.course||rule.unit,'用于 '+target+' 的成绩路径，须达到 '+rule.mark+' 分')
     if(rule.average)for(const c of codes){
       if(!rule.levels||rule.levels.includes(+c[4]))add(c,'用于 '+target+' 的平均分检查')
     }
@@ -461,7 +460,7 @@ function gradeFields(s,plan){
   }
   for(const code of codes){
     const c=s.courses[code]
-    for(const rule of [...c?.pathway||[],...c?.concurrentPathway||[]])visit(rule,code)
+    for(const rule of [...c?.pathways||[],...c?.pathway||[],...c?.concurrentPathway||[]])visit(rule,code)
   }
   return rows
 }
@@ -662,8 +661,9 @@ document.addEventListener('click',e=>{
     case 'clear':return clearSlot(m,p,slot)
     case 'choose':
     case 'exchange':{
-      const next=cmd==='choose'?replace(m.plan,id,z):swap(m.plan,slot.pos,findEntry(m,+z).pos)
-      const why=blockReason(m,next)
+      const proposal=cmd==='choose'?proposeChoice(m,slot,z):null
+      const next=proposal?.plan??swap(m.plan,slot.pos,findEntry(m,+z).pos)
+      const why=proposal?.reason||blockReason(m,next)
       if(why)return toast(why)
       if(cmd==='choose'){
         const review=pendingText(m,slot,z)

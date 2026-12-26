@@ -19,7 +19,8 @@ const meets = (rule, earlier, marks, current = earlier) => {
   }
   if (rule.wam && Number.isFinite(marks.wam)) return marks.wam >= rule.wam
   if (rule.points || rule.average || rule.subjects) {
-    const eligible = earlier.filter(({code}) =>
+    const eligible = earlier.filter(({code,course}) =>
+      (!rule.pool || course.pools?.includes(rule.pool)) &&
       (!rule.levels || rule.levels.includes(Number(code[4]))) &&
       (!rule.areas || rule.areas.includes(code.slice(0,4))) &&
       !rule.exceptCourses?.includes(code) &&
@@ -72,6 +73,8 @@ function validate({entries,areas=[],plan={}}) {
     }
   }
   for (const {course,code,index,term,year} of entries) {
+    if(course.requiredYear&&year!==course.requiredYear)
+      issues.push(code+' 限本届的 '+course.requiredYear+' 学年修读。')
     const rules = course.pathway || []
     const co = course.concurrentPathway || []
     const future = (course.futurePre || []).filter(condition=>year>=condition.year)

@@ -61,7 +61,46 @@ function supportsLimits(area, entries) {
   return !rows.length || fill(0,0,rows[0].min,0,0,0)
 }
 
-function validate({entries, areas:selected=[], track}) {
+const areaUnits = new Map(areas.map(area=>[area.id,new Set(area.groups.flatMap(g=>g.codes))]))
+function clauseMet(rule,prior,marks,including=prior){
+  if(typeof rule==='string')return prior.some(e=>e.code===rule)
+  if(rule.all)return rule.all.every(r=>clauseMet(r,prior,marks,including))
+  if(rule.any)return rule.any.some(r=>clauseMet(r,prior,marks,including))
+  // A permission route keeps the enrolment a draft even when its in-plan
+  // prerequisites are met. It must never grant confirmed permission.
+  if(rule.permission)return true
+  if(rule.wamOver)return !Number.isFinite(marks.wam)||marks.wam>rule.wamOver
+  if(rule.wam)return !Number.isFinite(marks.wam)||marks.wam>=rule.wam
+  if(rule.mark)return prior.some(e=>e.code===rule.unit)&&
+    (!Number.isFinite(marks[rule.unit])||marks[rule.unit]>=rule.mark)
+  const allowed=(rule.same?including:prior).filter(({code,course})=>{
+    if(rule.department&&course.department!==rule.department)return false
+    if(rule.omit?.includes(code))return false
+    if(rule.levels&&!rule.levels.includes(course.level))return false
+    if(rule.include?.includes(code)||rule.orPrefix&&code.startsWith(rule.orPrefix))return true
+    if(rule.units&&!rule.units.includes(code))return false
+    if(rule.area&&!areaUnits.get(rule.area)?.has(code))return false
+    if(rule.prefixes&&!rule.prefixes.some(p=>code.startsWith(p)))return false
+    const name=course.faculty?.replace(/^Faculty of /,'')
+    if(rule.faculties&&!rule.faculties.includes(name))return false
+    if(rule.otherFaculty&&name===rule.otherFaculty)return false
+    return true
+  })
+  if(!rule.cp||points(allowed)<rule.cp)return false
+  if(!rule.average||allowed.some(e=>!Number.isFinite(marks[e.code])))return true
+  // A minimum over N credit points can use any qualifying subset. Choose the
+  // best whole units totalling exactly N; do not fractionally split a unit.
+  const best=new Map([[0,0]])
+  for(const e of allowed){
+    for(const [cp,score] of [...best]){
+      const q=cp+e.course.credit
+      if(q<=rule.cp)best.set(q,Math.max(best.get(q)??-1,score+e.course.credit*marks[e.code]))
+    }
+  }
+  return (best.get(rule.cp)??-1)>=rule.average*rule.cp
+}
+
+function validate({entries, areas:selected=[], track,plan}) {
   const issues=[]
   const present = new Set(entries.map(e => e.code))
   const areaCodes = new Set(selected.map(a => a.baseId))
@@ -91,6 +130,12 @@ function validate({entries, areas:selected=[], track}) {
     if (e.code==='MON2100' && points(entries.filter(o=>o.index===0 && completedBefore(o,e.index)))<12) {
       issues.push('MON2100 申请前须在入学首学期完成至少 12 cp。')
     }
+    if(c.pathways?.length){
+      const prior=entries.filter(o=>completedBefore(o,e.index))
+      const including=entries.filter(o=>o.code!==e.code&&o.index<=e.index)
+      if(!c.pathways.every(rule=>clauseMet(rule,prior,plan?.marks || {},including)))
+        issues.push(e.code+' 未满足修读条件。'+c.requirement)
+    }
     for (const tree of c.exGroups || []) {
       if (matches(tree,present)) issues.push(e.code+' 与计划中的课程组合互斥，请查看单科手册。')
     }
@@ -118,6 +163,7 @@ function validate({entries, areas:selected=[], track}) {
 export default {
   courses, areas, validate,
   sources:[
+    {label:'Monash 成绩等级',url:'https://www.monash.edu/students/admin/assessments/results/results-legend'},
     {label:'2027 Handbook 检索',url:'https://handbook.monash.edu/search'},
     {label:'跨学院选修条件',url:'https://www.monash.edu/students/admin/enrolments/change/electives-other-faculties'},
     {label:'教学期与学期起止日期',url:'https://www.monash.edu/students/admin/dates/principal-dates'},
