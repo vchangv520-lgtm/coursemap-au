@@ -1,0 +1,62 @@
+// Optional scenario inputs. Unspecified marks model a successful pathway.
+// Only explicit grade-sensitive enrolment checks are represented here.
+export const fields = {
+  monash:[
+    ['wam','平均成绩','荣誉路径须保持至少 70%']
+  ],
+  unsw:[
+    ['wam','WAM','学位与论文至少 65，部分方向选修至少 70'],
+    ['MATH1141','MATH1141','MATH1241 要求至少 65 分'],
+    ['MATH1081','MATH1081','COMP3821 要求至少 70 分'],
+    ['COMP2521','COMP2521','COMP3821 和 COMP6131 要求至少 70 分'],
+    ['COMP3231','COMP3231','COMP9242 要求至少 75 分'],
+    ['COMP6441','COMP6441','COMP6447 普通路径至少 75 分'],
+    ['COMP6841','COMP6841','COMP6447 进阶路径至少 65 分']
+  ],
+  melb:[
+    ['specialist','VCE Specialist Mathematics 3/4','0–50 原始分。未修读可填 0，其他等效资格请留空。',50],
+    ['MAST10005','MAST10005','进阶微积分二的衔接路径参考 80 分'],
+    ['MAST10006','MAST10006','部分二级进阶数学要求标准课至少 75 分'],
+    ['MAST10007','MAST10007','部分二级进阶数学要求标准课至少 75 分']
+  ]
+}
+
+export function checkMarks({id,marks={}},entries) {
+  const issues=[]
+  const low=(field,threshold)=>Number.isFinite(marks[field]) && marks[field]<threshold
+  const find=code=>entries.find(e=>e.code===code)
+  const warn=(code,field,reason)=>{
+    const item=find(code)
+    if(!code || item)issues.push({id:item?.id??-1,key:'marks/'+field+'/'+code,reason,code,marks:true})
+  }
+  if(id==='monash' && low('wam',70))warn('','wam','C3002 荣誉路径须维持至少 70% 的平均成绩。')
+  if(id==='unsw') {
+    if(low('wam',65))warn('','wam','3779 继续修读须维持 WAM 至少 65。')
+    for(const [code,key,min] of [
+      ['COMP4940','wam',65], ['COMP3431','wam',70],['COMP9491','wam',70],
+      ['MATH1241','MATH1141',65],['COMP3821','MATH1081',70],['COMP3821','COMP2521',70],
+      ['COMP6131','COMP2521',70],['COMP9242','COMP3231',75],
+      ['COMP6447','COMP6441',75],['COMP6447','COMP6841',65]
+    ]) {
+      if(low(key,min) && (key==='wam'||find(key)))warn(code,key,key.toUpperCase()+' 需至少 '+min+' 分')
+    }
+  }
+  if(id==='melb') {
+    const bridge=find('MAST10005')
+    if(marks.specialist>=29 && bridge)warn('MAST10005','specialist','Specialist 达 29 分，可直接修标准数学，请更换微积分一或向学校核实资格。')
+    if(low('specialist',29) && !bridge) {
+      for(const code of ['MAST10006','MAST10007'])warn(code,'specialist','当前数学起点需先修 MAST10005。')
+    }
+    if(low('specialist',36)) {
+      for(const code of ['MAST10021','MAST10022']) {
+        if(!bridge || (code==='MAST10021' && low('MAST10005',80)))warn(code,'specialist','进阶数学需 Specialist 至少 36 分或符合大学数学替代路径。')
+      }
+    }
+    for(const code of ['MAST20004','MAST20032','MAST20033']){
+      for(const key of ['MAST10006','MAST10007']){
+        if(find(key)&&low(key,75))warn(code,key,'按标准数学路径，'+key+' 需至少 75 分。')
+      }
+    }
+  }
+  return issues
+}

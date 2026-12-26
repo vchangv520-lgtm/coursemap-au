@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type":"module",
+  "name":"coursemap-au",
+  "scripts":{"test":"node --test scripts/*.test.js","start":"python3 -m http.server 4057 --bind 127.0.0.1"}
+}

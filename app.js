@@ -1,0 +1,488 @@
+import monash from './data/monash.js'
+import unsw from './data/unsw.js'
+import melb from './data/melb.js'
+import {entryYear,formatTerm,credits,group,choices,level,isChoice,preset,resolve,replace,swap,blockReason,newIssues} from './engine.js'
+import {fields} from './eligibility.js'
+import {topics} from './topics.js'
+import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js'
+
+const schools = {monash,unsw,melb}
+const catalog = Object.values(schools)
+const storageKey = 'coursemap:au:2027:v1'
+const maxPanels = 4
+const $ = q => document.querySelector(q)
+const dialog = $('#dialog')
+const main = $('#main')
+const undo = [], redo = []
+const create = () => catalog.map(s=>preset(s))
+const lookup = plan => resolve(schools[plan.id],plan)
+let plans = create(), year=0, lang='zh', view=0, models=[], saved=true
+let libFilter='all', keyword='', levelFilter='all', activeColumn=0
+let layers=[], timer
+
+function validatePlans(input,local=false) {
+  if(!Array.isArray(input) || !input.length || input.length>maxPanels) throw Error()
+  return input.map(({id,track,order,picks,marks}) => {
+    if(!Object.hasOwn(schools,id) || typeof id!=='string') throw Error()
+    const plan={id,track,order,picks}
+    if (local && marks) {
+      plan.marks={}
+      for (const [key,,,max=100] of fields[id]) {
+        if(Number.isFinite(marks[key])&&marks[key]>=0&&marks[key]<=max)plan.marks[key]=marks[key]
+      }
+    }
+    lookup(plan)
+    return plan
+  })
+}
+function toast(text) {
+  const el = $('#toast')
+  el.textContent = text
+  el.classList.add('show')
+  clearTimeout(timer)
+  timer=setTimeout(()=>el.classList.remove('show'),3000)
+}
+function load() {
+  try {
+    const raw=localStorage.getItem(storageKey)
+    if(!raw)return
+    const item=JSON.parse(raw)
+    plans=validatePlans(item.plans,true)
+    year=[0,1,2,3].includes(item.year)?item.year:0
+    lang=item.lang==='en'?'en':'zh'
+  } catch { toast('本地方案不可用，已打开示例方案') }
+}
+function save() {
+  try {
+    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang}))
+    saved=true
+  } catch { saved=false }
+}
+function push(next, msg) {
+  undo.push(plans)
+  if (undo.length>60) undo.shift()
+  redo.length=0
+  plans=next
+  close()
+  render()
+  if(msg) toast(msg)
+}
+function update(p,plan,msg) {
+  const next = plans.slice()
+  next[p]=plan
+  activeColumn=p
+  push(next,msg)
+}
+function resetView() { window.scrollTo({top:0,behavior:'instant'}) }
+function render() {
+  save()
+  models=plans.map(lookup)
+  $('#header').innerHTML=header(view,saved)
+  if(view===1) return renderLibrary()
+  const adding=action('add',icon('plus',18)+'添加对比','btn primary','添加对比',plans.length>=maxPanels)
+  const editing=`<div class="tools"><div class="history">${ib('undo','undo-2','撤销','','17',!undo.length)}${ib('redo','redo-2','重做','','17',!redo.length)}</div>${adding}</div>`
+  activeColumn=Math.min(models.length-1,Math.max(0,activeColumn))
+  const issues=models.reduce((n,m)=>n+m.issues.length,0)
+  const flags=issues ? action('issues',icon('triangle-alert',16)+issues+' 项选课冲突 · 点击排查','notice warning flags'):''
+  const panelNav=models.length>1?`<div class="panels-nav">${models.map(({school:s},p)=>action('column:'+p,meta[s.id].name,'pill '+s.id+(p===activeColumn?' current':''),meta[s.id].name+' · '+models[p].track.zh)).join('')}</div>`:''
+  const panels = models.map((m,p)=>`<article class="panel ${m.school.id}">
+    ${projectTop(m,p)}
+    ${view===0 ? yearPanel(m,p,year,lang) : requirements(m,p)}
+    </article>`).join('')
+  const focus = view===2 ? '学位要求' : '我的选课方案'
+  main.innerHTML = titleBar(focus,editing)+
+    (view===0 ? years(year,lang) : '<p class="guide">按当前方案对照学位结构、学分分布及进阶条件。不同学校使用各自的学分单位。</p>')+
+    flags+panelNav+`<div class="rail count-${models.length} ${view===2?'rules-mode':''}" style="--n:${models.length}">${panels}</div>`+
+    `<footer>${icon('info',16)}<div>2027 入学模拟 · 预填示例课表，可点击课程调整。${models.some(m=>m.school.id==='unsw')?' UNSW 自 2028 年起采用双学期。':''} 成绩、审批及未来开课以校方为准。</div>${action('help','使用说明','inspect')}</footer>`
+  const rail=$('.rail')
+  const first=rail.firstElementChild
+  {
+    rail.scrollLeft=rail.children[activeColumn].offsetLeft-first.offsetLeft
+    rail.addEventListener('scroll',()=>{
+      const i=Math.round(rail.scrollLeft/(first.offsetWidth+16))
+      if(i!==activeColumn && i<models.length) {
+        activeColumn=i
+        document.querySelectorAll('.panels-nav .pill').forEach((btn,j)=>btn.classList.toggle('current',j===i))
+      }
+    },{passive:true})
+  }
+}
+
+function show(title,html,options={}) {
+  const {wide=false,buttons='',onMount,back=true}=options
+  if (!dialog.open) layers=[]
+  if(layers.length) layers.at(-1).scroll=$('.dialog-body')?.scrollTop
+  const draw=()=>{
+    dialog.className=wide?'big':''
+    dialog.innerHTML=`<div class="dialog-top">${layers.length>1 && back ? ib('back','arrow-left','返回'):''}<h2 id="dialogTitle">${esc(title)}</h2>${ib('close','x','关闭')}</div>
+      <div class="dialog-body">${html}</div>${buttons?`<div class="dialog-actions">${buttons}</div>`:''}`
+    if(!dialog.open)dialog.showModal()
+    onMount?.()
+    $('.dialog-body').scrollTop=layers.at(-1).scroll || 0
+  }
+  layers.push({draw,scroll:0})
+  draw()
+}
+function close() {
+  dialog.close()
+  layers=[]
+}
+function goBack() {
+  layers.pop()
+  if(layers.length)layers.at(-1).draw()
+  else close()
+}
+dialog.addEventListener('click',e=>{
+  if(e.target!==dialog)return
+  const {left,right,top,bottom}=dialog.getBoundingClientRect()
+  if(e.clientX<left || e.clientX>right || e.clientY<top || e.clientY>bottom) close()
+})
+dialog.addEventListener('cancel',e=>{ e.preventDefault();goBack() })
+function confirmAction(title,body,cta,callback) {
+  show(title,body,{buttons:action('back','取消','btn white')+action('confirm',cta,'btn primary'),onMount(){ $('[data-act="confirm"]').onclick=callback }})
+}
+const outline = (m,e) => `<div class="context">${meta[m.school.id].name} &nbsp; / &nbsp; ${esc(m.track.zh)}${e?' &nbsp; / &nbsp; '+stamp(e):''}</div>`
+function courseHeading(code,c) {
+  return `<div class="course-heading"><span class="caps">${code}</span><h2>${esc(c.zh)}</h2><p>${esc(c.name)}</p></div>`
+}
+const findEntry = (m,id)=>m.slots.find(e=>e.id===id)
+function detail(s,code,p=-1,id=-1) {
+  const m=models[p], e=m && findEntry(m,id)
+  const c=s.courses[code], name=meta[s.id].name
+  const prereq = (k,label) => (c[k]||[]).map(rule=>{
+    const codes=group(rule)
+    const done = e && m.entries.some(o=>codes.includes(o.code) && (k==='pre'?o.index<e.index:o.index<=e.index))
+    const targets = codes.map(cid=>s.courses[cid]?action('course:'+s.id+':'+cid,cid,'inline'):esc(cid))
+    return `<li class="${e?(done?'ok':'warn-text'):''}">${icon(e?(done?'circle-check':'circle-alert'):'git-branch',16)}<div>${label} ${targets.join(' 或 ')}</div></li>`
+  }).join('')
+  const meets=e && credits(m.entries.filter(x=>x.index<e.index))>=c.min
+  const min=c.min?`<li class="${e?(meets?'ok':'warn-text'):''}">${icon('layers-3',16)}开课前至少取得 ${c.min} ${s.unit}</li>`:''
+  const exclude=c.exclude?.length ? `<li>${icon('circle-minus',16)}不可重复计分或互斥 · ${esc(c.exclude.join('、'))}</li>`:''
+  const conditions=prereq('pre','先修')+prereq('co','先修或同修')+min+exclude
+  const next=m?.entries.filter(o=>[...o.course.pre||[],...o.course.co||[]].some(r=>group(r).includes(code)))||[]
+  const future=s.id==='unsw'?'2028 年起双学期开课时间待确认。':'之后年份按 2027 资料推演。'
+  const times=c.terms?.filter(t=>s.id!=='unsw'||t.startsWith('T')).join('、')
+  const urls=link(c.url,'打开官方 Handbook','btn primary')
+  const buttons=(e?action('edit:'+p+':'+id,icon('square-pen',16)+'调整课程','btn white'):'')+urls
+  show('课程详情',`
+    ${m?outline(m,e):'<div class="context">'+name+' · 2027 Handbook</div>'}
+    ${courseHeading(code,c)}
+    <div class="facts">${e?badge(e.type):''}<span>${c.credit} ${s.unit}</span><span>Level ${c.level||level(code)}</span></div>
+    <h4>学习内容</h4><p>${esc(c.desc)}</p>
+    <h4>先修与限制</h4>${conditions?'<ul class="checks">'+conditions+'</ul>':'<p>方案内未列出其他课程先修要求，入学背景及特殊限制请核对官方页面。</p>'}
+    ${c.note?banner('circle-alert',esc(c.note),'warning'):''}
+    ${next.length?'<h4>本方案中的后续课程</h4><div class="next">'+next.map(o=>action('info:'+p+':'+o.id,o.code+' · '+stamp(o),'tag')).join('')+'</div>':''}
+    ${models.length>1 && topics.some(t=>t.has(code))?'<div class="next">'+topics.map((t,k)=>t.has(code)?action('compare:'+k,icon('arrow-left-right',15)+'对标其他方案 · '+t.label,'inspect'):'').join('')+'</div>':''}
+    <h4>开课参考</h4><p>${times?'2027 · '+esc(times)+'。':'实际开课学期以校方时间表为准。'} ${future}</p>
+    <div class="official">${link(c.url,c.url)}</div>`,{buttons})
+}
+function editSlot(m,p,e) {
+  const {id,code,course:c,slot,type}=e
+  if(!code)return pick(m,p,e)
+  if(isChoice(slot)) return pick(m,p,e)
+  show('调整课程',outline(m,e)+courseHeading(code,c)+banner('lock-keyhole',esc(type)+' · 这门课属于所选路径的固定课程。你可以调整学期，或暂时留空后再补回。')+
+    menu('info:'+p+':'+id,'book-open','课程详情','查看课程内容、先修条件及官方链接')+
+    menu('swap:'+p+':'+id,'arrow-left-right','调整学期','与其他学期的等学分课程交换位置')+
+    menu('clear:'+p+':'+id,'trash-2','暂时移除','保留该课程的位置，标记为待选'))
+}
+
+function pick(m,p,e) {
+  const {id,slot,code,type}=e
+  const s=m.school
+  const items=choices(slot).map(cid=>{
+    const c=s.courses[cid], selected=code===cid
+    const error=selected?'':blockReason(m,replace(m.plan,id,cid))
+    return {cid,c,error,selected}
+  }).sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(!!a.error)-Number(!!b.error))
+  const renderList=(q='')=>items.filter(({cid,c})=>matches(cid,c,q)).map(({cid,c,error,selected})=>{
+    const label=selected?'<span class="ok">已选</span>':error?'<span class="warn-text">'+esc(error)+'</span>':'<span>'+c.credit+' '+s.unit+'</span>'
+    return `<div class="option ${selected?'selected':''}">${action('choose:'+p+':'+id+':'+cid,`
+      <span class="text"><b>${cid} &nbsp; ${esc(c.zh)}</b><small>${esc(c.name)}</small><small>${label}</small></span>
+      ${icon(selected?'check':error?'lock-keyhole':'plus',17)}`,'option-body','',selected||!!error)}
+      ${ib('preview:'+p+':'+id+':'+cid,'info',cid+' 课程详情','detail',17)}</div>`
+  }).join('')||'<div class="nores">未找到匹配的课程</div>'
+  show((code?'更换':'选择')+'课程 · '+type,outline(m,e)+
+    (items.length>5?field('findOption','搜索课程代码或中英文名称'):'')+
+    `<p class="subtle">本位置收录 ${items.length} 门课。不可选项会显示原因。</p><div id="options">${renderList()}</div>`,
+    {buttons:action('swap:'+p+':'+id,icon('arrow-left-right',16)+'调整学期','btn white')+(code?action('clear:'+p+':'+id,icon('trash-2',16)+'暂时移除','btn white danger'):''),
+    onMount(){const f=$('#findOption');if(f) f.oninput=()=>$('#options').innerHTML=renderList(f.value)}})
+}
+function swapDialog(m,p,e) {
+  const targets=m.slots.filter(o=>o.index!==e.index && e.target===o.target)
+  const body=targets.map(o=>{
+    const error=blockReason(m,swap(m.plan,e.pos,o.pos))
+    return action('exchange:'+p+':'+e.id+':'+o.id,
+      `<span class="text"><b>${stamp(o)}　${o.code||'待选'} · ${esc(o.course?.zh||o.type)}</b><small class="${error?'warn-text':'ok'}">${esc(error||'可交换')}</small></span>`+
+      icon(error?'lock-keyhole':'arrow-left-right',16),'menu-line','',!!error)
+  }).join('')
+  show('调整学期',outline(m,e)+`<h3>${e.code||'待选'} · ${esc(e.course?.zh||e.type)}</h3><p>选择另一门 ${e.target} ${m.school.unit} 课程与其互换。会同时检查两个学期和后续课程。</p>`+(body||banner('info','没有相同学分的其他位置。')))
+}
+function clearSlot(m,p,e) {
+  const next=replace(m.plan,e.id,null)
+  const list=newIssues(m,next)
+  const body=`<p>${e.code} 将从 ${stamp(e)} 暂时移除，保留待选位置。</p>`+
+    (list.length?banner('triangle-alert','以下条件将不再满足，补选前会标记为冲突。','warning')+problemList(list,p):'')
+  confirmAction('暂时移除课程',body,'移除并留空',()=>update(p,next,'已保留待选位置，可随时撤销'))
+}
+
+function menu(id,symbol,title,desc='',selected=false) {
+  return action(id,icon(symbol,20)+`<span class="text"><b>${esc(title)}</b>${desc?'<small>'+esc(desc)+'</small>':''}</span>`+icon(selected?'check':'chevron-right',16),'menu-line'+(selected?' checked':''))
+}
+function addProgram() {
+  show('添加对比',`<p>可再次添加同一所大学，对比不同方向。最多并排规划 ${maxPanels} 个项目。</p>`+
+    catalog.map(s=>action('addtrack:'+s.id,`<span class="art"></span><b>${meta[s.id].name} · ${meta[s.id].cn}</b><span>${meta[s.id].degree} · ${s.code}</span>`,'campus sample '+s.id)).join(''))
+}
+function chooseTrack(s,p) {
+  const info=meta[s.id],current=models[p]?.track
+  const html=banner('git-branch',info.guide)+s.tracks.map((t,i)=>menu('settrack:'+p+':'+s.id+':'+i,'graduation-cap',t.zh,t.name,current?.id===t.id)).join('')+
+    `<div class="links">${link(s.url,'查看学位 Handbook')}${s.id==='melb'?link('https://science.unimelb.edu.au/study/undergraduate-studies/choose-a-bachelor-of-science-major','查看所有专业'):''}</div>`
+  show(info.name+' · '+info.label,html)
+}
+function setTrack(s,t,p) {
+  if(models[p]?.track.id===t.id)return close()
+  const next=preset(s,t)
+  if(p===-1 && plans.length<maxPanels) {
+    activeColumn=plans.length
+    return push([...plans,next],'已添加 '+meta[s.id].name+' · '+t.zh)
+  }
+  if(!models[p])return
+  const changed=JSON.stringify(plans[p])!==JSON.stringify(preset(s,models[p].track))
+  const commit=()=>update(p,next,'已切换到 '+t.zh)
+  if(changed) confirmAction('切换至'+t.zh+'？','<p>本栏将使用新方向的完整示例课表，替换之前的手动调整。可通过撤销恢复。</p>','切换方向',commit)
+  else commit()
+}
+function settings(m,p) {
+  const menuItem=(id,ic,title,desc)=>menu(id+':'+p,ic,title,desc)
+  show('方案设置',outline(m)+
+    menuItem('audit','list-checks','选课检查','检查缺课、先修顺序和需人工复核的条件')+
+    menuItem('marks','calculator','成绩假设','选填成绩，模拟均分、背景或单科门槛')+
+    menuItem('degree','graduation-cap','学位要求','明确进阶、毕业要求及官方来源')+
+    menuItem('core','list-restart','只预填固定课','还原建议学期，留空所有可换课的位置')+
+    menuItem('empty','square-pen','从空白课表开始','保留课程结构，手动选入所有科目')+
+    menuItem('sample','rotate-ccw','恢复示例方案','重置这个项目的全部学年')+
+    (p>0?menuItem('left','arrow-left','向左移一栏',''):'')+
+    (p<plans.length-1?menuItem('right','arrow-right','向右移一栏',''):'') )
+}
+function problemList(list,p) {
+  return list.map(i=>i.marks?menu('marks:'+p,'calculator',i.code||'学位成绩门槛',i.reason):i.id<0?banner('circle-alert',esc(i.reason),'warning'):menu('edit:'+p+':'+i.id,'circle-alert',i.code+' · '+stamp(findEntry(models[p],i.id)),i.reason)).join('')
+}
+function audit(m,p) {
+  const {school:s,entries,issues,slots,missing,total}=m
+  const notes=entries.filter(e=>e.course.note)
+  show('选课检查',outline(m)+
+    `<h3>${total} / ${s.total} ${s.unit} · ${missing} 门待选</h3>`+
+    (issues.length?problemList(issues,p):banner('circle-check','已选课程在已录入的规则内未发现冲突。','success'))+
+    (missing?'<h4>待选课程</h4>'+slots.filter(e=>!e.code).map(e=>menu('pick:'+p+':'+e.id,'plus',stamp(e)+' · '+e.type,e.slot.options?'从选修列表中选择':e.slot.code)).join(''):'')+
+    menu('marks:'+p,'calculator','成绩假设','选填成绩，检查已收录的分数门槛')+
+    '<h4>需自行确认</h4>'+banner('circle-alert','模拟假设已按时通过。成绩门槛、审批、个人背景、课表冲突和未来开课时间需向学校核实。','warning')+
+    (m.track.note?'<p>'+esc(m.track.note)+'</p>':'')+
+    notes.map(e=>menu('info:'+p+':'+e.id,'info',e.code+' · '+e.course.zh,e.course.note)).join(''),
+    {buttons:action('degree:'+p,icon('graduation-cap')+'学位规则与来源','btn white')+link(s.url,'Handbook','btn primary')})
+}
+function markDialog(m,p) {
+  const rows=fields[m.school.id].map(([key,label,advice,max=100])=>
+    `<label class="mark-field"><span class="text"><b>${label}</b><small>${advice}</small></span>
+    <input type="number" min="0" max="${max}" step="any" name="${key}" aria-label="${label}" value="${m.plan.marks?.[key]??''}" placeholder="–" inputmode="decimal"></label>`).join('')
+  show('成绩假设',outline(m)+banner('calculator','选填模拟分数，留空时假设满足相应成绩要求。仅检查以下门槛，仍假设所有已选科目按时通过。数值仅保存在本地，本栏重置或换方向时清除。')+
+    '<form id="marks">'+rows+'</form>',{
+    buttons:action('resetMarks','清空','btn white')+'<button class="btn primary" type="submit" form="marks">应用并检查</button>',
+    onMount(){
+      const form=$('#marks')
+      $('[data-act="resetMarks"]').onclick=()=>form.querySelectorAll('input').forEach(el=>el.value='')
+      form.onsubmit=e=>{
+        e.preventDefault()
+        const marks={}
+        for(const [k,v] of new FormData(form))if(v!=='')marks[k]=Number(v)
+        const next={...m.plan,marks}
+        update(p,next)
+        audit(models[p],p)
+      }
+    }
+  })
+}
+
+function matches(code,c,q) {
+  const norm=str=>str.toLowerCase().replace(/\s/g,'')
+  return norm([code,c.name,c.zh].join(' ')).includes(norm(q))
+}
+function renderLibrary() {
+  const total=catalog.reduce((n,s)=>n+Object.keys(s.courses).length,0)
+  main.innerHTML=titleBar('课程库','',total+' 门课程')+
+    `<div class="filters">${field('search','按代码、中文或英文课程名搜索')}
+    <select id="schoolFilter" aria-label="筛选大学"><option value="all">全部大学</option>${catalog.map(s=>`<option value="${s.id}">${meta[s.id].name}</option>`).join('')}</select>
+    <select id="levelFilter" aria-label="筛选课程级别"><option value="all">全部级别</option>${[1,2,3,4].map(k=>'<option value="'+k+'">Level '+k+(k===4?' 及以上':'')+'</option>').join('')}</select></div>
+    <p class="guide"><b id="count"></b> · 收录本模拟器的课程及相关备选课。点击查看课程内容和官方链接。</p>
+    <div class="lib-grid" id="results"></div>`
+  $('#search').value=keyword
+  $('#search').oninput=e=>{keyword=e.target.value;results()}
+  $('#schoolFilter').value=libFilter
+  $('#schoolFilter').onchange=e=>{libFilter=e.target.value;results()}
+  $('#levelFilter').value=levelFilter
+  $('#levelFilter').onchange=e=>{levelFilter=e.target.value;results()}
+  results()
+}
+function results() {
+  const rows = catalog.filter(s=>libFilter==='all'||s.id===libFilter).flatMap(s=>
+    Object.keys(s.courses).sort().filter(code=>matches(code,s.courses[code],keyword) &&
+      (levelFilter==='all'||Math.min(4,s.courses[code].level||level(code))===+levelFilter))
+    .map(code=>{
+      const c=s.courses[code],info=meta[s.id]
+      return action('course:'+s.id+':'+code,`<div class="between"><span class="uni-label">${info.name}</span><span>${c.credit} ${s.unit}</span></div>
+        <div class="between"><b>${code} &nbsp; ${esc(c.zh)}</b>${icon('info',17)}</div><small>${esc(c.name)}</small>`,'lib-card '+s.id)
+    }))
+  $('#count').textContent='共 '+rows.length+' 门'
+  $('#results').innerHTML=rows.join('')||'<p class="nores">没有找到这门课。请尝试缩短关键词，或切换学校。</p>'
+}
+
+function compare(index) {
+  let current=index
+  show('课程对标',`<div class="topic-tabs">${topics.map((t,i)=>action('topic:'+i,t.label,'topic')).join('')}</div>
+    <p class="subtle">按学习内容归类，统计当前方案中对应的课程。一门课可涉及多个领域。此处不代表学分互认。</p>
+    <div id="comparison"></div>`,{wide:true,onMount(){
+      const update=()=>{
+        dialog.querySelectorAll('.topic').forEach((b,i)=>{
+          b.classList.toggle('on',i===current)
+          b.onclick=()=>{current=i;update()}
+        })
+        $('#comparison').innerHTML=comparison(models,topics[current])
+      }
+      update()
+    }})
+}
+function help() {
+  show('使用说明',`
+    <h3>先看示例，再排自己的课</h3>
+    <p>默认按 2027 年初入学排好全部学年。选择 Year 1 至 Year 4 逐年对比，点「四年总览」可查看完整路径。</p>
+    <h4>添加、移除与切换</h4><p>点「添加对比」可再选一次同校的不同方向。点击每栏的方向名称切换方案，右上角 × 可移除该栏。在窄屏上可横滑切换。</p>
+    <h4>换课与调整学期</h4><p>点课程右侧的 ⓘ 查看内容、条件与官方链接。有下拉箭头的课程可以换选。点击课程也能调整学期或留空。点方向旁的 ··· 可以只预填固定课，或从空白模板开始。</p>
+    <h4>检查与保存</h4><p>系统按先后顺序检查已录入的先修、同修、互斥、开课学期和学分要求。留空可能造成后续冲突，点「选课检查」可逐项定位。撤销与重做只在本次页面有效。</p>
+    ${banner('info','本工具用于模拟，课程库为精选范围。学生背景、成绩、实习和学院批准、未来的实际开课及时间冲突须自行核对。仅读写当前浏览器的本地存储，分享链接包含方案内容。')}
+    ${banner('circle-alert','Monash 的 FIT3191、FIT3192 先修替代尚需确认。UNSW 2028 年起单科开课学期未最终确定。各校差异请查阅学位要求。','warning')}`)
+}
+function exportMenu() {
+  show('导出方案',menu('share','link-2','复制分享链接','含方向、课表和学年。成绩假设仅保存在本地，不随链接分享')+
+    menu('csv','file-spreadsheet','下载 CSV','包含全部学年、中英文课名、先修条件及官方 URL')+
+    menu('print','printer','打印或保存为 PDF','按学年分页，横向展示各个对比项目'))
+}
+function share() {
+  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify({plans:plans.map(({marks,...rest})=>rest),year,lang}))))
+  const url=location.href.split('#')[0]+'#plan='+encoded
+  const fallback=()=>show('复制分享链接','<p>请复制以下完整网址。</p><textarea readonly>'+esc(url)+'</textarea>',{onMount:()=>$('textarea').select()})
+  if(!navigator.clipboard)return fallback()
+  navigator.clipboard.writeText(url).then(()=>{close();toast('分享链接已复制')},fallback)
+}
+function importPlan() {
+  if(!location.hash.startsWith('#plan='))return
+  try{
+    const data=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))))
+    const next=validatePlans(data.plans)
+    confirmAction('打开分享方案',`<p>已收到 ${next.length} 个对比项目。打开时会替换本地课表，本次可撤销。</p>`+
+      next.map(plan=>'<p>'+meta[plan.id].name+' · '+esc(lookup(plan).track.zh)+'</p>').join(''),'打开方案',()=>{
+      year=[0,1,2,3].includes(data.year)?data.year:0
+      lang=data.lang==='en'?'en':'zh'
+      view=0
+      push(next,'已打开分享方案')
+    })
+  }catch{toast('分享链接无效或版本已更新，保留当前方案')}
+  history.replaceState(null,'',location.pathname+location.search)
+}
+
+function csv() {
+  const lines=[['项目','大学','学位代码','学位名称','方向','Year','年份','学期','类别','课程代码','中文课名','Course','学分','单位','先修','先修或同修','最低累计学分','手册链接','需核实','课表冲突']]
+  const req=arr=>(arr||[]).map(r=>group(r).join(' / ')).join(' + ')
+  models.forEach(({school:s,track:t,slots,issues},i)=>slots.forEach(e=>{
+    const c=e.course
+    lines.push([i+1,meta[s.id].name,s.code,s.name,t.zh,e.year-entryYear+1,e.year,e.term,e.type,e.code||'待选',c?.zh,c?.name,c?.credit??0,s.unit,req(c?.pre),req(c?.co),c?.min,c?.url,c?.note,issues.filter(p=>p.id===e.id || p.id===-1).map(p=>p.reason).join(' / ')])
+  }))
+  const data=lines.map(line=>line.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+data],{type:'text/csv;charset=utf-8'}))
+  a.download='CourseMap-2027.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  close()
+}
+
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]')
+  if(!btn||btn.disabled)return
+  const [cmd,x,y,z]=btn.dataset.act.split(':')
+  const p=Number(x), id=Number(y)
+  const m=models[p], slot=m&&findEntry(m,id)
+  switch(cmd) {
+    case 'close':return close()
+    case 'back':return goBack()
+    case 'nav':view=p;activeColumn=0;render();return resetView()
+    case 'column':{
+      const rail=$('.rail')
+      activeColumn=p
+      rail.scrollTo({left:rail.children[p].offsetLeft-rail.firstElementChild.offsetLeft,behavior:'smooth'})
+      document.querySelectorAll('.panels-nav .pill').forEach((b,j)=>b.classList.toggle('current',j===p))
+      return
+    }
+    case 'help':return help()
+    case 'jump':
+    case 'year':close();view=0;year=p;render();return resetView()
+    case 'lang':lang=x;return render()
+    case 'undo':
+    case 'redo':{
+      const [from,to]=cmd==='undo'?[undo,redo]:[redo,undo]
+      if(from.length){to.push(plans);plans=from.pop();render();toast(cmd==='undo'?'已撤销':'已重做')}
+      return
+    }
+    case 'add':return addProgram()
+    case 'remove':
+      if(plans.length===1)return toast('请至少保留一个对比项目，可先添加其他项目')
+      return push(plans.filter((_,i)=>i!==p),'已移除 '+meta[m.school.id].name+'，可点击撤销恢复')
+    case 'left':
+    case 'right':{
+      const index=p+(cmd==='left'?-1:1), next=plans.slice()
+      ;[next[p],next[index]]=[next[index],next[p]]
+      activeColumn=index
+      return push(next)
+    }
+    case 'settings':return settings(m,p)
+    case 'track':return chooseTrack(m.school,p)
+    case 'addtrack':return chooseTrack(schools[x],-1)
+    case 'settrack':return setTrack(schools[y],schools[y].tracks[+z],p)
+    case 'empty':
+    case 'sample':
+    case 'core':return confirmAction('重置本项目的所有学年？',outline(m)+'<p>将替换这一栏的选课调整，其他方案保持不变。</p>','确认重置',()=>update(p,preset(m.school,m.track,cmd),'已重置此方案'))
+    case 'info':return detail(m.school,slot.code,p,id)
+    case 'preview':return detail(m.school,z,p,id)
+    case 'course':return detail(schools[x],y)
+    case 'degree':return show(meta[m.school.id].name+' · 学位要求',requirements(m,p))
+    case 'all':return show('四年总览',overview(models),{wide:true,buttons:action('compare:0',icon('arrow-left-right',16)+'按课程领域对标','btn white')})
+    case 'compare':return compare(p)
+    case 'issues':return show('选课冲突',models.map((a,i)=>a.issues.length?outline(a)+problemList(a.issues,i):'').join(''))
+    case 'marks':return markDialog(m,p)
+    case 'audit':return audit(m,p)
+    case 'edit':return editSlot(m,p,slot)
+    case 'pick':return pick(m,p,slot)
+    case 'swap':return swapDialog(m,p,slot)
+    case 'clear':return clearSlot(m,p,slot)
+    case 'choose':
+    case 'exchange':{
+      const next=cmd==='choose'?replace(m.plan,id,z):swap(m.plan,slot.pos,findEntry(m,+z).pos)
+      const why=blockReason(m,next)
+      if(why)return toast(why)
+      return update(p,next,cmd==='choose'?'已选入 '+z:'已交换两门课程的学期')
+    }
+    case 'export':return exportMenu()
+    case 'share':return share()
+    case 'csv':return csv()
+    case 'print':close();window.print();return
+  }
+})
+window.addEventListener('beforeprint',()=>$('#printout').innerHTML=printable(models))
+window.addEventListener('afterprint',()=>$('#printout').replaceChildren())
+window.addEventListener('hashchange',importPlan)
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&view!==1&&!dialog.open) {
+    e.preventDefault()
+    $(e.shiftKey?'[data-act="redo"]':'[data-act="undo"]').click()
+  }
+})
+load()
+render()
+importPlan()
