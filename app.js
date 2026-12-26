@@ -155,6 +155,23 @@ function courseHeading(code,c) {
   return `<div class="course-heading"><span class="caps">${code}</span><h2>${esc(c.zh)}</h2>${c.zh!==c.name?'<p>'+esc(c.name)+'</p>':''}</div>`
 }
 const findEntry = (m,id)=>m.slots.find(e=>e.id===id)
+function subjectLists(s,c,m,e) {
+  if(s.id!=='unsw'||!c.creditTitles?.length)return ''
+  const prior=new Map((m?.entries||[]).filter(o=>e&&completedBefore(o,e.index)).map(o=>[o.code,o.course.credit]))
+  const rows=c.creditPaths.map((criteria,i)=>{
+    const groups=criteria.map(({level,uoc,units})=>{
+      const count=units.reduce((n,id)=>n+(prior.get(id)||0),0)
+      const label=(level?'Level '+level+' · ':'')+(e?count+' / ':'')+uoc+' UOC'
+      const choices=units.map(id=>s.courses[id]?action('course:'+s.id+':'+id,id,'inline'):esc(id))
+      return '<div><p class="'+(e&&count>=uoc?'ok':'subtle')+'">'+label+'</p><div class="next">'+choices.join(' ')+'</div></div>'
+    })
+    return '<section><h4>'+esc(c.creditTitles[i])+'</h4>'+groups.join('')+'</section>'
+  })
+  const links=c.disciplines.map(id=>link('https://www.handbook.unsw.edu.au/undergraduate/specialisations/2027/'+id,id))
+  return '<details class="group subject-lists"><summary>查看可计入的先修课与官方清单</summary>'+
+    (rows.length>1?'<p class="subtle">任选一条路径，满足其中每项学分要求。</p>':'')+rows.join('')+
+    '<h4>2027 官方清单</h4><div class="next">'+links.join(' ')+'</div></details>'
+}
 function detail(s,code,p=-1,id=-1) {
   const m=models[p], e=m && findEntry(m,id)
   const c=s.courses[code], name=meta[s.id].name
@@ -187,6 +204,7 @@ function detail(s,code,p=-1,id=-1) {
     ${c.pools.length?'<div class="next">'+c.pools.map(k=>poolNames[k]?'<span class="tag">'+poolNames[k]+'</span>':'').join('')+'</div>':''}
     <h4>学习内容</h4><p>${esc(c.desc||'详见 2027 官方 Handbook 的课程概述、考核方式与学习目标。')}</p>
     <h4>先修与限制</h4>${c.requirement?'<p>'+esc(c.requirement)+'</p>':''}
+    ${subjectLists(s,c,m,e)}
     ${conditions?'<ul class="checks">'+conditions+'</ul>':c.requirement?'':'<p>方案内未列出其他课程先修要求，入学背景及特殊限制请核对官方页面。</p>'}
     ${c.note?banner('circle-alert',esc(c.note),'warning'):''}
     ${c.approval?banner('circle-alert',esc(c.approval),'warning'):''}

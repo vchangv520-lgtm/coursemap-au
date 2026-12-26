@@ -113,6 +113,13 @@ def main():
     keys, courses = args.cache / 'pub', args.cache / 'json'
     for path in (keys, courses):
         path.mkdir(parents=True, exist_ok=True)
+    from unsw_disciplines import GROUPS
+    areas = args.cache / 'areachecks'
+    areas.mkdir(parents=True, exist_ok=True)
+    for code in sorted({key for group in GROUPS.values() for key in group}):
+        if not (areas / (code+'.json')).exists():
+            time.sleep(3)
+        item(f'/undergraduate/specialisations/{YEAR}/{code}', areas)
     for code in ('3779', 'COMPCH', 'COMPIH', 'COMPTH', 'COMPYH', 'MATHC2'):
         section = 'programs' if code == '3779' else 'specialisations'
         doc = item(f'/undergraduate/{section}/{YEAR}/{code}', keys)

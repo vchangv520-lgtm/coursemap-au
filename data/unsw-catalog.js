@@ -138,6 +138,16 @@ function validate({entries,track,plan}) {
       if (Number.isFinite(marks.cseWam) && marks.cseWam<80)
         issues.push(code+' 要求 COMP、SENG 或 BINF 科目的 WAM 至少 80。')
     }
+    if(c.creditPaths?.length){
+      const prior=entries.filter(o=>o.index<index)
+      const complete=rule=>sum(prior.filter(o=>
+        (!rule.prefix||rule.prefix.some(p=>o.code.startsWith(p)))&&
+        (!rule.level||+o.code[4]===rule.level)&&
+        (!rule.units||rule.units.includes(o.code))&&
+        (!rule.faculty||o.course.faculty===rule.faculty)
+      ))>=rule.uoc
+      if(!c.creditPaths.some(path=>path.every(complete)))issues.push(code+' 未满足学分条件。'+c.requirement)
+    }
     if (c.wam && Number.isFinite(marks.wam) && marks.wam < c.wam)
       issues.push(code+' 要求 WAM 至少 '+c.wam+'。')
     if (c.minimumExclusive && Number.isFinite(marks.wam) && marks.wam <= c.minimumExclusive)

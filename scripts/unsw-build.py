@@ -248,6 +248,83 @@ ASSESS = {
 }
 
 
+# Human-readable conditions in 2027 course pages that must be evaluated
+# specifically for the stand-alone 3779 route. Do not import alternative
+# degree-only exemptions. Keep the reason when a route is unavailable.
+for code in ('CRIM2042','CRIM3000','CRIM3028'):
+    BLOCKED[code]='须在读犯罪学项目或已申报相应专业方向，不适用于 3779。'
+for code in ('EDST2094','EDST4080','EDST6727'):
+    BLOCKED[code]='限教育学项目或指定教育学双学位。'
+for code in ('MUSC3105','MUSC3805','MUSC3806','MUSC4101','MUSC4102'):
+    BLOCKED[code]='须在读指定音乐、媒体或艺术项目或专业方向。'
+for code in ('ARTS3810','DART3342','DDES2102','INST3900'):
+    BLOCKED[code]='要求就读其他指定项目或正式申报其他主修，3779 的四个方向和数学辅修均不符合。'
+BLOCKED['DESN2000']='课程说明仅向指定工程方向开放。CSE 路径只列 COMPBH、SENGAH 和 BINFAH。'
+BLOCKED['LAWS3434']='须同时修读法学研究论文 LAWS3423 并获导师和学院许可。'
+for code,prior in {
+    'ATOM4100':'DESN3000','LAND1421':'LAND1322','PLAN3032':'PLAN3031','PTRL4010':'PTRL2114',
+    'AVIA3410':'AVIA2401 或 AVIA2013','CVEN4507':'CVEN2501','HESC3504':'HESC2501',
+    'HESC4501':'HESC2501','MUSC2602':'MUSC1602、MUSC1603','MUSC4103':'MUSC1603'
+}.items():
+    BLOCKED[code]=prior+' 未列入本届 2027 本科目录，常规路径无法修齐，旧学分须另获认可。'
+
+SPECIAL.update({
+    'ANAT2111':dict(pre=[['BABS1201','DPST1051'],['ANAT2241','BABS1202','DPST1052','BABS2202','BABS2204','BIOC2201','BIOS1101','HESC1501','PHSL2101','PHSL2121','VISN1101']]),
+    'ARTS3061':dict(min=48,pre=[['ARTS1060','ARTS1064'],'ARTS2065']),
+    'ARTS3330':dict(min=72,review='须有中高级语言主修背景或等效语言经验，须核实认定。'),
+    'ARTS3759':dict(review='须已安排实习，经批准方可注册。'),
+    'BEIL6020':dict(min=96,review='须获课程负责人和学科主任批准。'),
+    'BIOC3111':dict(pre=['BIOC2101','BIOC2201'],review='按两门均须完成处理。LIFE2101 历史替代和组合关系请核实。'),
+    'BLDG3014':dict(min=84,pre=['BLDG1013',['BLDG1016','BLDG1021']]),
+    'CDEV2100':dict(review='须事先获批志愿服务岗位。'),
+    'CDEV6400':dict(min=48,review='须处于良好学业状态。'),
+    'CHEM1521':dict(pre=['CHEM1011'],exclude=['CHEM1021'],note='除 CHEM1011 外的同等资历须另行认定。'),
+    'CHEM1777':dict(note='假定具备 10 年级普通科学背景。'),
+    'CHEM2521':dict(note='建议具备化学 1A、1B 和 CHEM2041 的知识基础。'),
+    'COMM1040':dict(review='需学校确认学业状态良好。'),
+    'COMM3303':dict(review='仅接受申请入读。'),
+    'CRIM2020':dict(levelCredit=['1',24],pre=['CRIM1010','CRIM1011']),
+    'CVEN4301':dict(pre=['CVEN2303','CVEN3304'],note='另列的 CVEN3301 和 CVEN3302 未在本届目录。'),
+    'CVEN4308':dict(pre=['CVEN2303','CVEN2002'],note='旧课 CVEN3301 及其他等效资格另行确认。'),
+    'DART3200':dict(min=72,pre=[['DART2211','DART2221','DART2231','DART2241','DDES2111']]),
+    'DDES4200':dict(review='须满足设计学荣誉研究项目的同修条件。'),
+    'EDST2002':dict(min=72,pre=['EDST2009'],review='另须通过 LANTITE 测试。EDST1108 属旧课。'),
+    'ENGG4111':dict(min=100),
+    'MDIA2004':dict(min=24,pre=[['ARTS1064','MDIA1005','MDIA1010','ARTS1060','ARTS1062']]),
+    'MDIA3010':dict(min=48,pre=[['MDIA2002','MDIA2003','MDIA2008']]),
+    'MGMT3004':dict(min=96,review='另须处于良好学业状态。'),
+    'MUSC2001':dict(exclude=['HUMS1009'],review='须确认附加选课条款及与 HUMS1009 的互斥关系。'),
+    'MUSC3162':dict(pre=['MUSC1807','MUSC1808','MUSC1604'],note='其他历史课程和豁免须课程负责人认可。'),
+    'PATH3210':dict(min=72,pre=[['ANAT2111','ANAT1521','ANAT2241','ANAT2521','ANAT2341','ANAT2511','BABS2011','BABS2202','BABS2204','BIOC2181','BIOC2101','MICR2011','NEUR2201','PATH2201','PHAR2011','PHSL2101','PHSL2121','PHSL2201','PHSL2221','CHEM2041']]),
+    'SDES3404':dict(levelCredit=['2',6],review='二级学分须属于陶艺课程，请核实学科归属。'),
+})
+for code in ('BIOM4001','BIOM4951','ELEC4951','SOLA4951','CVEN4701'):
+    SPECIAL[code]=dict(min=126,review='须修齐该方向三年级核心课程，请核实跨专业修读资格。')
+for code in ('CVEN4201','CVEN4202','CVEN4204'):
+    SPECIAL[code]=dict(pre=['CVEN3202','CVEN3203'],note='另列的历史替代 CVEN2201 和 CVEN3201 未在本届目录。')
+for code,prior in {'ACCT3708':'ACCT2542','AVIA2601':'MATH1041','AVIA3025':'AVIA2225','AVIA3610':'AVIA2601'}.items():
+    SPECIAL[code]=dict(approvedAlternative=[prior],requirement='先修 '+prior+'，或取得院系认可的例外批准。',review='若未按常规路径提前修读 '+prior+'，须获得专门批准。')
+
+# A route is a conjunction of credit conditions. The outer list is OR.
+def uoc(n,prefix='',level=None,units=None,faculty=None):
+    return {k:v for k,v in dict(uoc=n,prefix=prefix.split(),level=level,units=units,faculty=faculty).items() if v}
+def routes(codes,paths,description,**fields):
+    for c in codes.split():
+        SPECIAL[c]=dict(creditPaths=paths,requirement=description,**fields)
+routes('BABS3021 MICR3621',[[uoc(12,units=['MICR2011','BABS2204','BABS2264','BIOC2201'])]],
+       '先从 MICR2011、BABS2204、BABS2264、BIOC2201 中修满 12 UOC。旧课 BIOS2021、BIOS2621 另核。')
+routes('BEES6741',[[uoc(30,faculty='Faculty of Science')]],'须先修满 30 UOC 理科课程。',review='按开课学院核算，跨学院理科学分归属须确认。')
+routes('BIOS6692',[[uoc(6,units=['BIOS2091'])],[uoc(6,units=['MSCI1001']),uoc(48)]],
+       '先修 BIOS2091，或先完成 MSCI1001 且累计修满 48 UOC。')
+routes('NEUR2201',[[uoc(12,'BABS BIOS')],[uoc(12,'PSYC')]],
+       '须先修满 36 UOC，其中含 12 UOC 的 BABS 或 BIOS 课程，或 12 UOC 的 PSYC 课程。',min=36)
+routes('PHAR2011',[[uoc(6,'BABS BIOS',1),uoc(12,'CHEM',1),uoc(6,'MATH',1)]],
+       '先修 PHSL2101，另须一级生物 6 UOC、化学 12 UOC 和数学 6 UOC。3779 不适用其他项目的生化替代。',pre=['PHSL2101'])
+routes('PHSL2101',[[uoc(6,'BABS',1),uoc(6,'CHEM',1),uoc(6,'MATH',1)],
+                   [uoc(6,'BABS',1),uoc(6,'CHEM',1),uoc(6,units=['PSYC1111'])]],
+       '先修 6 UOC 一级 BABS、6 UOC 一级 CHEM，并修完 6 UOC 一级 MATH 或 PSYC1111。其他等效学分须核实。')
+
+
 def clean(value):
     return ' '.join(html.unescape(re.sub('<[^>]*>', ' ', str(value or ''))).split()).strip()
 
@@ -916,6 +993,8 @@ def build_one(item, doc, sets):
     # S1/S2 are placeholders for 2028 onward. Only a T/SU value asserts a
     # 2027 Sydney offering. The site shows future offerings as unconfirmed.
     course['terms'] = list(dict.fromkeys(terms + ['S1','S2']))
+    if not terms:
+        course['notOffered2027'] = True
     school_rule = clean(doc.get('notes'))
     description = clean(doc.get('description'))
     restricted = ' '.join((description,school_rule,course['name'],clean(doc.get('additional_information'))))
@@ -1028,6 +1107,9 @@ def main():
     cli.add_argument('--cache', type=Path, default=Path(tempfile.gettempdir()) / 'unsw-3779')
     cli.add_argument('--partial',type=Path,help='Development preview to a different output path')
     args = cli.parse_args()
+    if not args.partial or (args.cache/'areachecks').exists():
+        from unsw_disciplines import register
+        register(args.cache, SPECIAL, uoc, clean)
     pub = args.cache / 'pub'
     ugrad = pub / 'res-any-course.json'
     if args.partial and not ugrad.exists():

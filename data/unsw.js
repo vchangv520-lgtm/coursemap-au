@@ -323,7 +323,7 @@ function validate({ entries, track }) {
       issues.push('COMP9491 之前须完成 COMP9444、COMP9417、COMP9517 和 COMP4418 中的至少两门')
     }
     if (item.code === 'COMP4940' && sumUoc(before(item).filter(o =>
-      (o.course.pools?o.course.pools.includes('comp')||o.course.pools.includes('upper'):computing.includes(o.code)) && o.type !== '方向必修')) < 30) {
+      Number(o.code[4])>=3 && (o.course.pools?o.course.pools.includes('comp')||o.course.pools.includes('upper'):computing.includes(o.code)) && o.type !== '方向必修')) < 30) {
       issues.push('COMP4940 之前须修完至少 30 UOC 三级及以上计算机选修，可提前修读更多高年级 COMP 课')
     }
   }

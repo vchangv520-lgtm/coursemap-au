@@ -116,11 +116,16 @@ export const groupShortage=area=>(area.zh||area.name)+' 仍有未满足的课程
 export function degreeCheck(school,track,plan,areas,entries,full) {
   const errors=[],warnings=[],stats=[],progress=[]
   const context={entries,track,areas,plan}
+  const quota=(label,amount,types=[label])=>stats.push({
+    label,min:amount,max:amount,actual:sum(entries.filter(e=>types.includes(e.type)))
+  })
   if(school.id==='melb'){
     melbourne(entries,full,stats,errors,warnings)
     if(track.id==='open'&&!areas.some(a=>a.kind==='major'))errors.push('BSc 必须指定一个主修。')
   }
   if(school.id==='monash'){
+    for (const [name,cp] of [['必修',36],['专业必修',54],['专业选修',6],['实践',30],['荣誉',18]])quota(name,cp)
+    quota('自由选修（含主辅修）',48,['自由选修','主修必修','主修选修'])
     stats.push({label:'一级课程',actual:count(entries,1),max:60,min:0},
       {label:'三级课程',actual:count(entries,3),min:36},
       {label:'四级及以上',actual:sum(entries.filter(e=>e.course.level>=4)),min:36})
@@ -133,9 +138,17 @@ export function degreeCheck(school,track,plan,areas,entries,full) {
       const rows=entries.filter(e=>e.year===year&&e.term===term)
       if(rows.length>2||sum(rows)>12)errors.push(year+' '+term+' 每个独立学期最多 2 门且不超过 12 UOC。')
     }
-    for(const [label,min] of [['自由选修',36],['通识',12],['荣誉论文',18]]){
-      stats.push({label,actual:sum(entries.filter(e=>e.type===label)),min,max:min})
+    quota('必修',66)
+    quota('计算选修',track.id==='cs'?30:24)
+    quota('高阶选修',track.id==='cs'?30:12)
+    if(track.id!=='cs'){
+      quota('方向必修',6)
+      quota('方向选修',track.id==='security'?12:18)
+      if(track.id==='security')quota('指定选修',6)
     }
+    for(const [label,min] of [['自由选修',36],['通识',12],['荣誉论文',18]])quota(label,min)
+    const electives=entries.filter(e=>['计算选修','高阶选修','方向选修','指定选修'].includes(e.type))
+    stats.push({label:'以上选修中 COMP 4/6/9 级',actual:sum(electives.filter(e=>e.course.pools?.includes('upper')??/^COMP[469]/.test(e.code))),min:30})
     warnings.push('2028 年起按双学期模拟，实际开课和论文安排须复核。')
   }
   const major=areas.find(a=>a.kind==='major')

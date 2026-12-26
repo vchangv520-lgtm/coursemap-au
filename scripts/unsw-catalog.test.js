@@ -82,14 +82,35 @@ test('Cross-faculty alternatives, level minima and programme restrictions are in
   assert.deepEqual(courses.PSYC2061.pre,['PSYC1001','PSYC1011','PSYC1111'])
   assert.deepEqual(courses.FINS2622.co,['FINS2618','FINS2624'])
   assert.equal(courses.ARTS3039.min,48)
-  assert.ok(courses.ARTS3039.review.includes('English'))
+  assert.ok(courses.ARTS3039.requirement.includes('English'))
   assert.ok(validate([make('ARTS3039')]).length)
-  assert.deepEqual(validate([make('ARTS3039'),make('COMP1511',0),make('COMP2521',0)]),[])
+  assert.ok(validate([make('ARTS3039'),make('COMP1511',0),make('COMP2521',0)]).length)
+  assert.deepEqual(validate([make('ARTS3039'),make('ARTS1030',0),make('ARTS2031',0)]),[])
   assert.ok(courses.ARTS1451.languagePath.includes('ARTS1450'))
   assert.ok(courses.ARTS1451.review)
   assert.ok(validate([make('TABL2731'),make('COMM1100',0),make('ECON1101',1)]).length)
   assert.deepEqual(validate([make('TABL2731'),make('COMM1100',0),make('ECON1101',0)]),[])
   assert.deepEqual(validate([make('TABL2731'),make('TABL2710',0)]),[])
+})
+
+test('Named disciplines keep levels together and permit explicit language alternatives', () => {
+  const issues = (code, prev, concurrent = '') => {
+    const entries = [prev,code+' '+concurrent].flatMap((part,index)=>
+      part.trim().split(/ +/).filter(Boolean).map(k=>({code:k,index,course:courses[k],type:'自由选修',year:2029})))
+    return data.validate({entries,track:{id:'cs'},plan:{}}).filter(x=>x.startsWith(code+' '))
+  }
+  assert.equal(Object.values(courses).filter(c=>c.disciplines).length,89)
+  assert.deepEqual(issues('ARTS3217','ARTS1210 ARTS2211'),[])
+  assert.deepEqual(issues('ARTS3217','ARTS1450 ARTS1451'),[])
+  assert.ok(issues('ARTS3217','ARTS1210 ARTS2101').length)
+  assert.ok(issues('ARTS3217','ARTS1450','ARTS1451').length)
+  assert.ok(issues('ARTS3217','ARTS1450 ARTS1030').length)
+  assert.ok(issues('ARTS3218','ARTS1450 ARTS1451').length)
+  assert.deepEqual(issues('ARTS3218','ARTS1630 ARTS1631'),[])
+  assert.deepEqual(issues('ARTS3125','MDIA2004'),[])
+  assert.ok(issues('ARTS3125','COMP2521').length)
+  assert.ok(issues('PHAR2011','BIOS1101 CHEM1011 MATH1141').length)
+  assert.deepEqual(issues('PHAR2011','BIOS1101 CHEM1011 CHEM1021 MATH1141'),[])
 })
 
 test('3779 honours complete alternatives, numeric CR and DN cutoffs and course averages',()=>{
