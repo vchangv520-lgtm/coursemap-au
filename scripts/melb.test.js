@@ -97,3 +97,28 @@ test('All preset scenarios still resolve with the refreshed course information',
     assert.deepEqual(validate({areas:selected,entries:model.entries}),[],track.id)
   }
 })
+
+test('B-SCI enforces the dated 2028 prerequisite, directional and conditional admissions',()=>{
+  const target=year=>({...entry('GENE30001',1),year})
+  const prior=entry('GENE20001',0)
+  assert.deepEqual(issues([prior,target(2027)]),[])
+  assert.ok(issues([prior,target(2028)]).some(t=>t.includes('BIOL20001')))
+  assert.deepEqual(issues([prior,entry('BIOL20001',0),target(2029)]),[])
+  assert.ok(issues([prior,entry('BIOL20001',1),target(2029)]).length)
+  assert.match(courses.HPSC30035.blocked,/Breadth/)
+  assert.ok(issues(plan('CHEM10003','CHEM10007')).length)
+  assert.deepEqual(issues(plan('CHEM10007','CHEM10003'),{chemistry:0}),[])
+  assert.ok(issues(plan('CHEM10003'),{chemistry:0}).length)
+  assert.deepEqual(issues(plan('EVSC20007'),{specialist:29}),[])
+  assert.ok(issues(plan('EVSC20007'),{specialist:28}).length)
+})
+
+test('Counts of distinct courses, discipline filters and permitted co-enrolment apply separately',()=>{
+  assert.ok(issues(plan('PHYC10003 PHYC10003','CVEN30012')).some(x=>x.includes('CVEN30012')))
+  assert.ok(issues(plan('COMP10001 COMP10002','CVEN30012')).some(x=>x.includes('CVEN30012')))
+  assert.deepEqual(issues(plan('PHYC10003 COMP10001','CVEN30012')),[])
+  assert.ok(issues(plan('GEOL30002 ERTH30002')).some(x=>x.includes('ERTH30002')))
+  assert.deepEqual(issues(plan('GEOL30002 GEOL30003 ERTH30002')),[])
+  assert.ok(issues(plan('CHEM30012 CHEM30016 CHEM30014 CHEM30013')).some(x=>x.includes('CHEM30013')))
+  assert.ok(!issues(plan('CHEM30012 CHEM30016 CHEM30014 CHEM30015 CHEM30013')).some(x=>x.includes('CHEM30013')))
+})

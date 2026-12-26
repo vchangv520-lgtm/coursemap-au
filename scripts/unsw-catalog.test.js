@@ -91,3 +91,25 @@ test('Cross-faculty alternatives, level minima and programme restrictions are in
   assert.deepEqual(validate([make('TABL2731'),make('COMM1100',0),make('ECON1101',0)]),[])
   assert.deepEqual(validate([make('TABL2731'),make('TABL2710',0)]),[])
 })
+
+test('3779 honours complete alternatives, numeric CR and DN cutoffs and course averages',()=>{
+  const check=(target,prior,marks)=>{
+    const entries=[...prior.split(' '),target].map((code,i,all)=>({code,index:i===all.length-1?2:1,course:courses[code]}))
+    return data.validate({entries,track:{id:'cs'},plan:{marks}}).filter(t=>t.startsWith(target))
+  }
+  assert.ok(check('MATH3101','MATH2019 MATH2089',{MATH2019:74}).length)
+  assert.deepEqual(check('MATH3101','MATH2019 MATH2089',{MATH2019:75}),[])
+  assert.deepEqual(check('MATH3101','MATH2019 MATH2089 MATH2011 MATH2121',{MATH2019:60}),[])
+  assert.ok(check('MATH3121','MATH2069 MATH2099',{MATH2069:65}).length)
+  assert.deepEqual(check('MATH3101','MATH2069 MATH2099',{MATH2069:65}),[])
+  assert.ok(check('MATH2111','MATH1241',{MATH1241:69}).length)
+  assert.deepEqual(check('MATH2111','MATH1241',{MATH1241:70}),[])
+  assert.ok(check('MATH3611','MATH2011 MATH2501',{MATH2011:65,MATH2501:74}).length)
+  assert.deepEqual(check('MATH3611','MATH2011 MATH2501',{MATH2011:65,MATH2501:75}),[])
+  assert.ok(check('MATH3611','MATH2011 MATH2501',{MATH2011:64,MATH2501:85}).length)
+  assert.ok(check('COMP4511','COMP3511 COMP2511',{COMP3511:70,COMP2511:64}).length)
+  assert.ok(check('COMP3902','COMP2511',{cseWam:79}).length)
+  assert.ok(check('ANAT3411','ANAT2111',{ANAT2111:54}).length)
+  assert.deepEqual(check('ANAT3411','ANAT2111 ANAT2511',{ANAT2111:54,ANAT2511:60}),[])
+  assert.ok(courses.ARTS3013.blocked)
+})

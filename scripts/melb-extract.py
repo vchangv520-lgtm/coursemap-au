@@ -5,6 +5,7 @@ source pages are deliberately not distributed with the app. The output keeps
 course facts and compact constraints, no staff information or Handbook prose.
 """
 import argparse
+import hashlib
 import collections
 import json
 import re
@@ -12,6 +13,21 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
+# Manually interpreted qualifications are bound to their exact 2027 section.
+# A changed requirement must be rechecked instead of applying an old decision.
+CURATED = json.loads((ROOT/'scripts/melb-handbook-rules.json').read_text())
+def override(code, field, seq, course):
+    facts = CURATED.get(code, {})
+    if field not in facts: return None
+    section=facts[field]
+    if hashlib.sha256(arr_json(seq).encode()).hexdigest()!=section['digest']:
+        raise ValueError('Recheck changed 2027 condition '+code+' '+field)
+    for k,v in facts.items():
+        if k in ('pre','co','non'): continue
+        if k=='note': course[k]=notes([course.get(k),v])
+        else: course[k]=v
+    return section['rule']
+
 BASE = 'https://handbook.unimelb.edu.au/2027/'
 SCIENCE = BASE + 'components/b-sci-stdopt-1/course-structure'
 BREADTH = 'https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027'
@@ -379,14 +395,15 @@ def rule_text(r):
             return word.join(('('+rule_text(v)+')') if isinstance(v,dict) and ('all'in v or 'any'in v) else rule_text(v) for v in r[op])
     if 'check'in r:return r['check']
     if 'wam'in r:return 'WAM ≥ '+str(r['wam'])
-    if 'points'in r or 'average'in r:
+    if 'points'in r or 'average'in r or 'subjects'in r:
         where=[]
         if 'levels'in r:where.append('Level '+ '/'.join(map(str,r['levels'])))
         if 'areas'in r:where.append('/'.join(r['areas']))
         if 'exceptCourses'in r:where.append('（不含'+'、'.join(r['exceptCourses'])+'）')
         if 'scope'in r:where.append(r['scope'])
         elif 'from'in r:where.append('、'.join(r['from'])+' 中')
-        if 'points'in r:where.append('累计至少 '+format(r['points'],'g')+' 学分')
+        if 'subjects'in r:where.append('至少 '+str(r['subjects'])+' 门')
+        elif 'points'in r:where.append('累计至少 '+format(r['points'],'g')+' 学分')
         else:where.append('平均分至少 '+str(r['average']))
         return ' '.join(where)+('（可同修）' if r.get('same') else '')
     return (r.get('course') or 'VCE '+r['high']+' 或同等资格')+(' ≥ '+str(r['mark']) if 'mark'in r else '')+('（可同修）' if r.get('same') else '')
@@ -412,6 +429,8 @@ def apply_rules(course,pre,co,exclusions):
     parts=[]
     if pre is not True:parts.append('先修或入选条件为 '+rule_text(pre))
     if co is not True:parts.append('须先修或同修 '+rule_text(co))
+    for item in course.get('futurePre',[]):
+        parts.append(str(item['year'])+' 年起另须满足 '+rule_text(item['rule']))
     course.update(clean(dict(pre=prereq,co=coreq,exclude=sorted(set(exclusions)),
         pathway=p_other,concurrentPathway=c_other,requirement=notes(parts))))
     if any(isinstance(v,dict) and 'points'in v and len(v)==1 for v in p_other):
@@ -573,6 +592,11 @@ def interpret(code,seq,course):
     """Structured clauses with explicit conditions that depend on the programme."""
     tables=[v for v in seq if isinstance(v,list)]
     raw=' '.join(' '.join(v) if isinstance(v,list) else v for v in seq)
+    recorded=override(code,'pre',seq,course)
+    if recorded is not None:return recorded
+    if not tables:
+        phrase=contextual_rule(raw)
+        if phrase is not None:return phrase
     # The four combinations in this anatomy entry permit the old or new
     # version of each biology subject. The Biomedicine route is degree-specific.
     if code=='ANAT20006' and all('SET '+letter+':' in seq for letter in 'ABCD'):
@@ -701,7 +725,14 @@ def interpret(code,seq,course):
         return {'all':[{'any':tables[0]},{'any':['MAST20004',{'course':'MAST20006','mark':70}]}]}
     return official_rule(seq)
 
+def official_co(code,seq,course):
+    recorded=override(code,'co',seq,course)
+    if recorded is not None:return recorded
+    return official_rule(seq)
+
 def official_exclude(code,items,course):
+    recorded=override(code,'non',items,course)
+    if recorded is not None:return recorded
     if none_text(items):return []
     if items and items[0]=='Non-allowed subjects':return official_exclude(code,items[1:],course)
     if code=='PHYC10009' and '25 or more in VCE Physics' in str(items):
@@ -969,6 +1000,8 @@ BRIEFS={
 'BMEN30010':'从行走和心脏搏动到组织工程，研究机械力如何影响人体功能和细胞迁移。',
 }
 
+BRIEFS.update(json.loads((ROOT/'scripts/melb-briefs.json').read_text()))
+
 def official_topics(site,code):
     if code in BRIEFS:return BRIEFS[code]
     body=[]
@@ -1189,7 +1222,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
             review.append('需核实 Dookie 校区出勤及跨校区安排')
         if direct:
             pre=interpret(code,direct['pre'],course)
-            co=official_rule(direct['co'])
+            co=official_co(code,direct['co'],course)
             if code=='COMP30022' and co is True and isinstance(pre,dict) and 'all' in pre and 'same' in str(pre):
                 pre,co='INFO20003',{'all':['COMP20008',{'any':['SWEN30006','INFO30005']}]}
             if code in ('COMP20005','ELEN20005') and co is True and isinstance(pre,dict) and 'same' in str(pre):
@@ -1221,7 +1254,11 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         else:
             course['source']='listing'
             review.append('尚未完整解析该课的先修、同修和互斥条件')
-        if pre is False or co is False:
+        if course.get('extraReview'):review.append(course.pop('extraReview'))
+        if course.get('restrictedReason'):
+            blocked.append(course.pop('restrictedReason'))
+            direct_facts['restricted']+=1
+        elif pre is False or co is False:
             review.append('存在其他学位录取限制，须确认 B-SCI 学生能否选修')
         apply_rules(course,True if pre is None else pre,True if co is None else co,exclude or [])
         if 'requisites' in course:
@@ -1233,13 +1270,14 @@ def assemble(src,extra,areas,fees,closed,titles,about):
                 direct_facts['missingRequisites']+=1
             if not course['requisites'] and not complete_rules:
                 course['note']=notes([course.get('note'),'2027 校方广度课表未标出先修或同修要求。互斥和其他限制需另核实'])
-        if 'check' in str([pre,co]):review.append('含需人工确认的录取或许可条件')
+        if 'check' in str([pre,co]) or course.get('onlyMajors'):review.append('含需人工确认的录取或许可条件')
         for key in ('pre','co'):
             for clause in course.get(key,[]):
                 options=clause if isinstance(clause,list) else [clause]
                 if not any(choice in listing for choice in options):
                     review.append('所需课程 '+' 或 '.join(options)+' 未列入本学位 2027 科目表，需核实先前学分或替代资格')
         if course.get('verifyPhysics'):review.append('须核实高中物理成绩是否限制选修')
+        if code=='CHEM10007':review.append('须核实高中化学成绩是否限制选修')
         if 'mark' in str([pre,co]):review.append('有成绩门槛，须核实实际成绩')
         if 'high' in str([pre,co]):review.append('须核实高中成绩或等效资格')
         if code.startswith('VETS3') and code!='VETS30033':review.append('须经兽医学方向选拔')
@@ -1310,6 +1348,7 @@ def main():
         f'官网理科学科表去重后 {len(sci)} 门，广度搜索已核对 {len(breadth)} / 971 门，另有首学期必修 SCIE10005。包含停开和非常规教学期科目。'+(f'另列 {gaps} 门归类未核定的参考科目。' if gaps else ''),
         f'共 {len(courses)} 条记录，其中 {unavailable} 门在 2027 年停开，后续学年待核实。另有 {retired} 门已永久停开，仅供查阅。',
         f'广度课目录中有 {counts["requisites"]} 门标有选课条件、{counts["quota"]} 门标有名额限制、{counts["overseas"]} 门标有境外授课。各类可重叠。',
+        f'有 {counts["restricted"]} 门虽出现在目录，单科条件限制本学位修读或计分，保留为查阅记录。',
         f'逐课从官网解析了 {counts["rules"]} 门的先修、同修和互斥条件。其余按科目标注待核实，非官方条件只能用于预排。',
     ]
     if counts['eftsl']:coverage.append(f'另有 {counts["eftsl"]} 门的代码与学分已和校方 2027 EFTSL 表交叉比对。')

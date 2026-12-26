@@ -12,19 +12,23 @@ const meets = (rule, earlier, marks, current = earlier) => {
     return earlier.some(e => e.code === rule.course) &&
       (!Number.isFinite(marks[rule.course]) || marks[rule.course] >= (rule.mark || 0))
   }
-  if (rule.high === 'Specialist Mathematics' && rule.mark && Number.isFinite(marks.specialist)) {
-    return marks.specialist >= rule.mark
+  if (rule.high) {
+    const fields={'Specialist Mathematics':'specialist','Mathematical Methods':'methods',Physics:'physics',Chemistry:'chemistry'}
+    const scores=rule.high.split(' / ').map(name=>marks[fields[name]])
+    return scores.some(score=>!Number.isFinite(score)||score>=(rule.mark||1))
   }
   if (rule.wam && Number.isFinite(marks.wam)) return marks.wam >= rule.wam
-  if (rule.points || rule.average) {
+  if (rule.points || rule.average || rule.subjects) {
     const eligible = earlier.filter(({code}) =>
       (!rule.levels || rule.levels.includes(Number(code[4]))) &&
       (!rule.areas || rule.areas.includes(code.slice(0,4))) &&
       !rule.exceptCourses?.includes(code) &&
       (!rule.from || rule.from.includes(code)))
+    if(rule.subjects)return new Set(eligible.map(e=>e.code)).size>=rule.subjects
     const points = eligible.reduce((t,e) => t+e.course.credit,0)
     if (rule.points) return points >= rule.points
-    if (!points || eligible.some(e => !Number.isFinite(marks[e.code]))) return true
+    if (!points)return false
+    if (eligible.some(e => !Number.isFinite(marks[e.code]))) return true
     return eligible.reduce((t,e) => t+marks[e.code]*e.course.credit,0)/points >= rule.average
   }
   return true
@@ -67,10 +71,11 @@ function validate({entries,areas=[],plan={}}) {
       issues.push(major.zh+'主修不能搭配'+spec.zh+'专项。')
     }
   }
-  for (const {course,code,index,term} of entries) {
+  for (const {course,code,index,term,year} of entries) {
     const rules = course.pathway || []
     const co = course.concurrentPathway || []
-    if (!rules.length && !co.length && !course.notAfter && !course.notBefore && !course.notWith && !course.coSemester) continue
+    const future = (course.futurePre || []).filter(condition=>year>=condition.year)
+    if (!future.length && !rules.length && !co.length && !course.notAfter && !course.notBefore && !course.notWith && !course.coSemester) continue
     const before = entries.filter(e=>completedBefore(e,index))
     const including = entries.filter(e=>e.index<=index && e.code!==code)
     for (const restricted of course.notAfter || []) {
@@ -86,7 +91,8 @@ function validate({entries,areas=[],plan={}}) {
         course.co?.some(group=>!before.some(e=>[group].flat().includes(e.code)))) {
       issues.push(code+' 只有 '+course.coSemester+' 才能与这些科目同修，其他学期需提前通过。')
     }
-    if (!rules.every(r=>meets(r,before,marks,including)) ||
+    if (!future.every(({rule})=>meets(rule,before,marks,including)) ||
+        !rules.every(r=>meets(r,before,marks,including)) ||
         !co.every(r=>meets(r,including,marks))) {
       issues.push(code+' 尚未满足条件。'+course.requirement)
     }

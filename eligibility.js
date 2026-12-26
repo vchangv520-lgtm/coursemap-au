@@ -6,6 +6,8 @@ export const fields = {
   ],
   unsw:[
     ['wam','WAM','学位与论文至少 65，部分方向选修至少 70'],
+    ['cseWam','计算机学科 WAM','COMP3901 和 COMP3902 要求相关学科平均分至少 80'],
+    ['math2Average','二级数学平均分','MATH3611、3701、3711 要求至少 70。留空时可按完整的先修分数估算。'],
     ['MATH1141','MATH1141','MATH1241 要求至少 65 分'],
     ['MATH1081','MATH1081','COMP3821 要求至少 70 分'],
     ['COMP2521','COMP2521','COMP3821 和 COMP6131 要求至少 70 分'],
@@ -18,6 +20,9 @@ export const fields = {
     ['wam','WAM','研究项目等课程可能要求最低加权平均分'],
     ['programming','编程能力测试','COMP10002 未先修 COMP10001 或 COMP10003 时，须申报至少 75 分的替代测试成绩'],
     ['MAST20006','MAST20006','用于 MAST30020 时须达 70 分'],
+    ['methods','VCE Mathematical Methods 3/4','0–50 原始分，微积分一通常要求 25 分。其他等效资格留空。',50],
+    ['chemistry','VCE Chemistry 3/4','0–50 原始分。未修读填 0，29 分或以上不能修 CHEM10007。',50],
+    ['physics','VCE Physics 3/4','0–50 原始分。未修读填 0，25 分或以上不能修 PHYC10009。',50],
     ['specialist','VCE Specialist Mathematics 3/4','0–50 原始分。未修读可填 0，其他等效资格请留空。',50],
     ['MAST10005','MAST10005','进阶微积分二的衔接路径参考 80 分'],
     ['MAST10006','MAST10006','MAST20004 至少 60 分，部分进阶数学至少 75 分'],
@@ -55,6 +60,8 @@ export function checkMarks({id,marks={}},entries) {
     if(algo&& !['COMP10001','COMP10003'].some(c=>find(c)?.index<algo.index) && !(marks.programming>=75)){
       warn('COMP10002','programming','需提前完成 COMP10001 或 COMP10003，或在成绩假设中填入达到 75 分的编程能力测试成绩。')
     }
+    if(marks.chemistry>=29)warn('CHEM10007','chemistry','已达到 VCE 化学 29 分，不能以 CHEM10007 计分。')
+    if(marks.physics>=25)warn('PHYC10009','physics','已达到 VCE 物理 25 分，不能以 PHYC10009 计分。')
     const bridge=find('MAST10005')
     if(marks.specialist>29 && bridge)warn('MAST10005','specialist','Specialist 超过 29 分，可直接修标准数学，请更换微积分一或向学校核实资格。')
     if(low('specialist',29) && !bridge) {

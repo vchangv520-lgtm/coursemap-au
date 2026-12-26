@@ -98,7 +98,7 @@ const vip = ['ENGG2600', 'ENGG3600', 'ENGG4600']
 const sum = entries => entries.reduce((total, item) => total + item.course.credit, 0)
 
 // Each inner array is an accepted combination. A slash separates choices
-// within one component. CR/DN requirements are reviewed separately.
+// within one component. Apply the mark only to the route that uses it.
 const paths = {
   MATH3101: [['2011/2111','2121/2221'], ['2019','2089'], ['2069','2099']],
   MATH3121: [['2011/2111','2121/2221'], ['2019','2089'], ['2069','2099']],
@@ -108,17 +108,11 @@ const paths = {
   MATH3261: [['2011/2111/2121/2221'], ['2019','2089'], ['2069','2099']],
   MATH6781: [['2121/2221'], ['2019','2089'], ['2069','2099']]
 }
-const pathGrades = {
-  MATH3101: '其中 MATH2019 须达 DN，MATH2069 须达 CR。',
-  MATH3121: '其中 MATH2019、MATH2069 须达 DN。',
-  MATH3161: '其中 MATH2019 须达 DN，MATH2069 须达 CR。旧课 MATH2510 折抵请另核实。',
-  MATH3171: '其中 MATH2018、MATH2019 须达 DN，MATH2069 须达 CR。',
-  MATH3261: '其中 MATH2019、MATH2069 须达 DN。'
-}
 for (const [code, alternatives] of Object.entries(paths)) {
   if (!courses[code]) continue
   const readable = alternatives.map(parts => parts.map(part => 'MATH' + part).join(' + ')).join('，或 ')
-  courses[code].requirement += '。先修组合为 ' + readable + '。' + (pathGrades[code] || '')
+  courses[code].requirement = [courses[code].requirement, '先修组合为 ' + readable,
+    code==='MATH3161'?'旧课 MATH2510 折抵请另核实。':''].filter(Boolean).join('。')
 }
 
 function validate({entries,track,plan}) {
@@ -129,6 +123,21 @@ function validate({entries,track,plan}) {
   for (const {code, index, year} of entries) {
     const c = courses[code]
     if (!c) continue
+    const pass = subject=>!Number.isFinite(marks[subject]) || marks[subject]>=(c.passMarks?.[subject]||0)
+    if (c.passMarks && !paths[code]) {
+      for (const clause of c.pre || []) {
+        const used=[clause].flat().filter(k=>entries.some(e=>e.index<index&&e.code===k))
+        if(used.length && !used.some(pass))
+          issues.push(code+' 先修成绩不足。'+used.map(k=>k+' 至少 '+c.passMarks[k]+' 分').join('，或 ')+'。')
+      }
+    }
+    if (['COMP3901','COMP3902'].includes(code)) {
+      const previous=entries.filter(e=>e.index<index)
+      if (track && track.id!=='cs' && !previous.some(e=>e.code==='COMP3821'))
+        issues.push(code+' 需先修完当前方向前两年核心课 COMP3821。')
+      if (Number.isFinite(marks.cseWam) && marks.cseWam<80)
+        issues.push(code+' 要求 COMP、SENG 或 BINF 科目的 WAM 至少 80。')
+    }
     if (c.wam && Number.isFinite(marks.wam) && marks.wam < c.wam)
       issues.push(code+' 要求 WAM 至少 '+c.wam+'。')
     if (c.minimumExclusive && Number.isFinite(marks.wam) && marks.wam <= c.minimumExclusive)
@@ -173,8 +182,16 @@ function validate({entries,track,plan}) {
       if (sum(eligible) < target)
         issues.push(code+' 须先修至少 '+target+' UOC 的 '+label+' 课程。')
       if (paths[code] && !paths[code].some(path => path.every(part =>
-        part.split('/').some(x => before.some(o => o.code === 'MATH' + x)))))
-        issues.push(code+' 尚未满足任一完整数学先修组合，请查看课程详情。')
+        part.split('/').some(x => pass('MATH'+x)&&before.some(o => o.code === 'MATH' + x)))))
+        issues.push(code+' 尚未满足任一完整数学先修组合及其成绩门槛。'+c.requirement)
+      if (['MATH3611','MATH3701','MATH3711'].includes(code)) {
+        // Use a separately supplied average if present, otherwise only infer it
+        // from a complete set of prior Level 2 mathematics marks.
+        const average = Number.isFinite(marks.math2Average) ? marks.math2Average :
+          (eligible.length && eligible.every(e=>Number.isFinite(marks[e.code])) ?
+            eligible.reduce((n,e)=>n+e.course.credit*marks[e.code],0)/sum(eligible):undefined)
+        if (average<70) issues.push(code+' 要求此前二级数学平均成绩至少 70。')
+      }
     }
   }
 
@@ -206,6 +223,7 @@ function validate({entries,track,plan}) {
 export default {
   courses, areas:[mathMinor], validate, counts,
   sources:[
+    {label:'UNSW 成绩等级与分数线',url:'https://www.unsw.edu.au/student/managing-your-studies/academic-life/grades-results-academic-standing/guide'},
     {label:'3779 学位及选修范围',url:'https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779'},
     {label:'本科选修与跨年级项目',url:'https://www.unsw.edu.au/engineering/student-life/academic-information/electives/undergraduate-electives'},
     {label:'工程学院通识规则',url:'https://www.unsw.edu.au/engineering/student-life/academic-information/electives/general-education'}

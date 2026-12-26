@@ -434,7 +434,6 @@ function audit(m,p) {
 }
 function gradeFields(s,plan){
   const rows=fields[s.id].slice()
-  if(s.id!=='melb')return rows
   const keys=new Set(rows.map(([key])=>key))
   function add(code,advice){
     if(!s.courses[code]||keys.has(code))return
@@ -442,6 +441,16 @@ function gradeFields(s,plan){
     keys.add(code)
   }
   const codes=plan.picks.flat().filter(Boolean)
+  if(s.id==='unsw'){
+    for(const code of codes){
+      if(/^MATH2/.test(code))add(code,'用于二级数学均分和后续数学先修门槛')
+      for(const [prior,mark] of Object.entries(s.courses[code]?.passMarks||{})){
+        if(codes.includes(prior))add(prior,'用于 '+code+' 的先修路径时至少 '+mark+' 分')
+      }
+    }
+    return rows
+  }
+  if(s.id!=='melb')return rows
   const visit=(rule,target)=>{
     if(!rule||typeof rule!=='object')return
     if(rule.course&&rule.mark)add(rule.course,'用于 '+target+' 的成绩路径，须达到 '+rule.mark+' 分')

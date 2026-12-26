@@ -204,7 +204,41 @@ for c in ('MATH3101','MATH3121','MATH3161','MATH3171','MATH3231','MATH3261','MAT
 for c in ('MATH2111','MATH2221','MATH2601','MATH2621'):
     SPECIAL[c] = dict(pre=[['MATH1241','MATH1231','MATH1251']], review='相应的数学 1B 先修课须至少 70 分。')
 for c in ('COMP3901','COMP3902'):
-    SPECIAL[c] = dict(review='须修完前两年 CSE 核心，相关科目 WAM 至少 80，并获导师同意。')
+    SPECIAL[c] = dict(pre=['COMP1511','COMP1521','COMP1531','COMP2521','COMP2511','MATH1081','MATH1141','MATH1241','COMP4920'],
+                      review='按 3779 标准进度须修完前两年核心，COMP、SENG 或 BINF 课程 WAM 至少 80，并获导师同意。')
+SPECIAL.update({
+    'ACTL4001':dict(pre=[['COMM1140','COMM1240'],'ACTL3141','ACTL3182','COMM1180','ACTL3162','ACTL3151','ECON1102'],wam=60,note='历史替代课 ACCT1511、FINS1613 未列入 2027 在读目录。'),
+    'ANAT3411':dict(pre=[['ANAT1521','ANAT2111','ANAT2511']]),
+    'CVEN4951':dict(min=126,wam=70,review='还须完成本方向三年级核心课程，请确认跨专业资格。'),
+    'MANF9550':dict(min=96,wam=65),
+    'MECH9650':dict(min=138,wam=65),
+})
+BLOCKED['ARTS3013']='须已申报 Theatre and Performance Studies 方向或就读音乐学士，3779 未提供该方向。'
+# Thresholds are local to one route. A student may meet another alternative
+# without attaining the mark in this course (CR 65, DN 75).
+PASS_MARKS = {
+    'COMP4511':dict(COMP3511=70,COMP2511=65),
+    'ANAT3411':dict(ANAT2111=55,ANAT2511=55),
+    'MATH2301':dict(MATH1031=65),
+    'MATH2931':dict(MATH2801=75),
+    'MATH3051':dict(MATH2069=75),
+    'MATH3101':dict(MATH2019=75,MATH2069=65),
+    'MATH3121':dict(MATH2019=75,MATH2069=75),
+    'MATH3161':dict(MATH2019=75,MATH2069=65),
+    'MATH3171':dict(MATH2018=75,MATH2019=75,MATH2069=65),
+    'MATH3191':dict(MATH2018=75,MATH2019=75),
+    'MATH3201':dict(MATH2018=75,MATH2019=75,MATH2069=65),
+    'MATH3261':dict(MATH2019=75,MATH2069=75),
+    'MATH3361':dict(MATH2018=75,MATH2019=75,MATH2069=75,MATH2089=75,MATH2099=75),
+    'MATH3371':dict(MATH2019=75,MATH2099=65),
+    'MATH3611':dict(MATH2011=65),
+    'MATH3701':dict(MATH2011=65,MATH2501=65),
+    'MATH3711':dict(MATH2501=65),
+    'MATH3901':dict(MATH2801=75),
+    'MATH3911':dict(MATH2831=75)
+}
+for c in ('MATH2111','MATH2221','MATH2601','MATH2621'):
+    PASS_MARKS[c]=dict(MATH1241=70,MATH1231=70,MATH1251=70)
 
 MODE = {'In-person':'面授','Multimodal':'混合授课','Fully online':'全线上授课','Independent research':'独立研究'}
 ASSESS = {
@@ -858,6 +892,10 @@ def build_one(item, doc, sets):
         'faculty':faculty, 'campus':campus, 'desc':summary(doc),
         'url':BASE + item['uri'], **enrolment_record(doc,sets['known'])
     }
+    if code in PASS_MARKS:
+        course['passMarks']=PASS_MARKS[code]
+        course['requirement']='。'.join(filter(None,[course.get('requirement'),
+            '如采用以下先修课，各课门槛为 '+'、'.join(k+' ≥ '+str(v) for k,v in PASS_MARKS[code].items())]))
     terms = []
     offering = doc['offering_detail'].get('offering_terms') or ''
     if offering and campus not in SYDNEY:
