@@ -2,7 +2,12 @@
 // Only explicit grade-sensitive enrolment checks are represented here.
 export const fields = {
   monash:[
-    ['wam','平均成绩','荣誉路径须保持至少 70%']
+    ['wam','平均成绩','荣誉路径须保持至少 70%'],
+    ['methods','VCE Mathematical Methods 3/4','未修填 0。MAT1830 等科目采用 25 分门槛，须结合 Specialist 路径。',50],
+    ['specialist','VCE Specialist Mathematics 3/4','未修填 0。ENG1005 和 MTH1030 允许部分大学课程替代。',50],
+    ['chemistry','VCE Chemistry 3/4','未修填 0。CHM1051、CHM1052 的高中化学路径须达 37 分。',50],
+    ['physics','VCE Physics 3/4','未修填 0。首年物理可按科目要求模拟数学等替代路径。',50],
+    ['atar','ATAR','对 CHM1051、CHM1052 采用 ATAR 路径时须达 90。等效资格留空。']
   ],
   unsw:[
     ['wam','WAM','学位与论文至少 65，部分方向选修至少 70'],

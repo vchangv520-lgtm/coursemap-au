@@ -312,6 +312,15 @@ CURATED=json.loads(CURATED_PATH.read_text()) if CURATED_PATH.exists() else {}
 
 def describe(c):
     if isinstance(c,str):return c
+    if 'above' in c:
+        return f"至少 {c['count']} 门 Level {c['level']} 的 {c['prefix']} 系列课程各自严格高于 {c['above']} 分"
+    if 'minMarks' in c:
+        return f"列明的先修课程中至少 {c['minMarks']} 门各自达到 {c['threshold']} 分"
+    if 'school' in c:
+        name = {'physics':'VCE Physics','chemistry':'VCE Chemistry','methods':'VCE Mathematical Methods',
+                'specialist':'VCE Specialist Mathematics','atar':'ATAR'}[c['school']]
+        if 'below' in c:return name+' 未修或低于 '+str(c['below'])
+        return name+(' 已完成' if c['minScore']==1 else ' ≥ '+str(c['minScore']))
     if 'wamOver' in c:return 'WAM > '+str(c['wamOver'])
     if 'wam' in c:return 'WAM ≥ '+str(c['wam'])
     if 'permission' in c:return c['permission']
@@ -320,7 +329,8 @@ def describe(c):
         if group in c:
             return sep.join(('（'+describe(v)+'）') if isinstance(v,dict) and ('all' in v or 'any' in v) else describe(v) for v in c[group])
     parts=[]
-    if c.get('same'):parts.append('可同修')
+    if c.get('byYear'):parts.append('可在同一学年修完')
+    elif c.get('same'):parts.append('可同修')
     if c.get('department'):parts.append(c['department'])
     if c.get('levels'):parts.append('Level '+' / '.join(map(str,c['levels'])))
     if c.get('prefixes'):parts.append('/'.join(c['prefixes'])+' 系列')
@@ -335,14 +345,40 @@ def describe(c):
     if c.get('average'):parts.append('平均分 ≥ '+str(c['average']))
     return ' '.join(parts)
 
-def clause_effect(item,out,risk,facts):
+def clause_effect(item,out,risk,facts,known):
     if item.get('blocked'):out['blocked']=item['blocked']
+    if item.get('notOffered2027'):out['notOffered2027']=True
     if item.get('note'):facts.append(item['note'])
     if item.get('review'):risk.add(item['review'])
+    for field,label in [('exclude','互斥'),('pre','先修'),('co','先修或同修')]:
+        for group in item.get(field,[]):
+            codes=group if isinstance(group,list) else [group]
+            facts.append(label+' '+' 或 '.join(codes))
+            active=[k for k in codes if k in known]
+            if not active:
+                if field!='exclude':risk.add('所列课程未见于 2027 目录，须核实替代路径。')
+                continue
+            value=active[0] if len(active)==1 else active
+            if value not in out.setdefault(field,[]):out[field].append(value)
+    if item.get('academicYear'):
+        out['academicYear']=item['academicYear']
+        facts.append('另需修读 '+item['academicYear']['unit']+'。第一学期入读可在同一学年完成，其他学期须先修或同修')
+    if item.get('combination'):
+        out.setdefault('exGroups',[]).append(['AND',item['combination']])
+        facts.append('不得与整组 '+' + '.join(item['combination'])+' 同时计分')
+    if item.get('notWith'):
+        out.setdefault('notWith',[]).extend(item['notWith'])
+        facts.append('不可在同一学期修读 '+'、'.join(item['notWith']))
+    for key in ('beforeOnly','notAfter'):
+        if item.get(key):
+            out.setdefault('notAfter',[]).extend(item[key])
+            if key=='beforeOnly':out.setdefault('notWith',[]).extend(item[key])
+            facts.append(('只能先于' if key=='beforeOnly' else '不可在其后修读')+' '+'、'.join(item[key]))
     if item.get('condition'):
         rule=item['condition']
         if 'permission' in str(rule):risk.add('所列特殊资格或豁免路径须获学院确认。')
-        if 'average' in str(rule) or 'mark' in str(rule):risk.add('须核实各科实际成绩及学校的平均分认定。')
+        if "'school'" in str(rule):risk.add('须核实中学成绩或同等资格。')
+        if any(k in str(rule) for k in ('average','mark','above','minMarks')):risk.add('须核实各科实际成绩及学校的平均分认定。')
         out.setdefault('pathways',[]).append(rule)
         facts.append('先修条件为 '+describe(rule))
 
@@ -361,7 +397,7 @@ def parse_text(doc,out,known,risk,facts,notes):
     for text in dict.fromkeys(conditions(notes)):
         rule=pending.pop(hashlib.sha256(text.encode()).hexdigest(),None)
         if rule is not None:
-            clause_effect(rule,out,risk,facts)
+            clause_effect(rule,out,risk,facts,known)
             continue
         if not text:continue
         if text in ('For students who commenced in the BA prior to 2027, this unit contributes towards meeting Professional Future requirements.',
@@ -590,7 +626,7 @@ def unit(doc,index,known):
     if code in {'FIT1049','FIT2002','FIT2014','FIT2082','FIT2083','FIT2094','FIT2099','FIT2100','FIT2101','FIT2109','FIT3040','FIT3048','FIT3080','FIT3152','FIT3159','FIT3162','FIT3164','FIT3170','FIT3179','FIT3181','FIT3188','FIT4002','FIT4165'}:
         out['final2027']=True
         risk.add('IT 学院换课表列明 2027 年为最后开课年。')
-    if facts:out['requirement']='。'.join(dict.fromkeys(facts))+'。'
+    if facts:out['requirement']='。'.join(dict.fromkeys(fact.rstrip('。') for fact in facts if fact))+'。'
     if risk:out['review']=''.join(sorted(risk))
     return out
 

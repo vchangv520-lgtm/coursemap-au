@@ -69,6 +69,14 @@ function clauseMet(rule,prior,marks,including=prior){
   // A permission route keeps the enrolment a draft even when its in-plan
   // prerequisites are met. It must never grant confirmed permission.
   if(rule.permission)return true
+  if(rule.above)return prior.filter(o=>o.code.startsWith(rule.prefix)&&o.course.level===rule.level&&
+    (!Number.isFinite(marks[o.code])||marks[o.code]>rule.above)).length>=rule.count
+  if(rule.minMarks)return prior.filter(o=>rule.units.includes(o.code)&&
+    (!Number.isFinite(marks[o.code])||marks[o.code]>=rule.threshold)).length>=rule.minMarks
+  if(rule.school){
+    const value=marks[rule.school]
+    return !Number.isFinite(value)||(rule.below?value<rule.below:value>=rule.minScore)
+  }
   if(rule.wamOver)return !Number.isFinite(marks.wam)||marks.wam>rule.wamOver
   if(rule.wam)return !Number.isFinite(marks.wam)||marks.wam>=rule.wam
   if(rule.mark)return prior.some(e=>e.code===rule.unit)&&
@@ -123,6 +131,20 @@ function validate({entries, areas:selected=[], track,plan}) {
     if (!c) continue
     if (e.year===2027 && c.notOffered2027) issues.push(e.code+' 在 2027 年未列出开课安排。')
     if (e.year>2027 && c.final2027) issues.push(e.code+' 已公布 2027 年为最后开课年。')
+    if(c.academicYear){
+      const {unit,term}=c.academicYear
+      const met=entries.some(o=>o.code===unit&&(o.index<=e.index||e.term===term&&o.year===e.year))
+      if(!met)issues.push(e.code+' 需先修或同修 '+unit+'，第一学期选课可在同一学年完成。')
+    }
+    for(const unit of c.notAfter||[]){
+      const found=entries.find(o=>o.code===unit)
+      if(found&&(completedBefore(found,e.index)||c.notWith?.includes(unit)&&found.index<=e.index))
+        issues.push(e.code+' 不可在 '+unit+' 之后'+(c.notWith?.includes(unit)?'或同一学期':'')+'修读。')
+    }
+    for(const unit of c.notWith||[]){
+      if(!c.notAfter?.includes(unit)&&entries.some(o=>o.code===unit&&o.index===e.index))
+        issues.push(e.code+' 与 '+unit+' 不能同一学期修读。')
+    }
     if (e.year>2027 && e.code==='FIT3031' && ['FIT1093','FIT2165'].some(code =>
       !entries.some(o=>o.code===code && completedBefore(o,e.index)))) {
       issues.push('FIT3031 自 2028 年起须先修 FIT1093 和 FIT2165。')
@@ -133,7 +155,8 @@ function validate({entries, areas:selected=[], track,plan}) {
     if(c.pathways?.length){
       const prior=entries.filter(o=>completedBefore(o,e.index))
       const including=entries.filter(o=>o.code!==e.code&&o.index<=e.index)
-      if(!c.pathways.every(rule=>clauseMet(rule,prior,plan?.marks || {},including)))
+      if(!c.pathways.every(rule=>clauseMet(rule,prior,plan?.marks || {},rule.byYear?
+          entries.filter(o=>o.code!==e.code&&o.year<=e.year):including)))
         issues.push(e.code+' 未满足修读条件。'+c.requirement)
     }
     for (const tree of c.exGroups || []) {

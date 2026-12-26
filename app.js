@@ -471,8 +471,17 @@ function gradeFields(s,plan){
   const visit=(rule,target)=>{
     if(!rule||typeof rule!=='object')return
     if((rule.course||rule.unit)&&rule.mark)add(rule.course||rule.unit,'用于 '+target+' 的成绩路径，须达到 '+rule.mark+' 分')
+    if(rule.above)for(const c of codes){
+      if(c.startsWith(rule.prefix)&&s.courses[c]?.level===rule.level)add(c,'用于 '+target+' 时须高于 '+rule.above+' 分')
+    }
+    if(rule.minMarks)for(const c of codes){
+      if(rule.units.includes(c))add(c,'用于 '+target+' 的先修成绩，至少 '+rule.minMarks+' 门达到 '+rule.threshold+' 分')
+    }
     if(rule.average)for(const c of codes){
-      if(!rule.levels||rule.levels.includes(+c[4]))add(c,'用于 '+target+' 的平均分检查')
+      if(rule.levels&&!rule.levels.includes(s.courses[c]?.level))continue
+      if(rule.units&&!rule.units.includes(c))continue
+      if(rule.prefixes&&!rule.prefixes.some(p=>c.startsWith(p)))continue
+      add(c,'用于 '+target+' 的平均分检查')
     }
     for(const child of rule.all||rule.any||[])visit(child,target)
   }
