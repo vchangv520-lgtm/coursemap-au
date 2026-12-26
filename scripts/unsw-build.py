@@ -23,6 +23,10 @@ COURSES = re.compile(CODE)
 # These combinations are narrowed to the standalone 3779 route. Official
 # diploma/other programme equivalents may also qualify via credit transfer.
 BLOCKED = {
+    'DESN1000': '只允许作为指定项目的必修课，不能计作自由选修或通识课。',
+    **{c:'限本专业明确要求该科目的学生，3779 未将其列为必修。'
+       for c in ('MATH2018','MATH2019','MATH2069')},
+    **{c:'仅限 3447 国际研究学士学生。' for c in ('EXCH8033','EXCH8034','EXCH8035')},
     'COMP1337': '限 3777 网络安全学位。',
     'COMP1939': '限 3777 网络安全学位。',
     'COMP2949': '限 3777 网络安全学位。',
@@ -217,6 +221,7 @@ BLOCKED['ARTS3013']='须已申报 Theatre and Performance Studies 方向或就�
 # Thresholds are local to one route. A student may meet another alternative
 # without attaining the mark in this course (CR 65, DN 75).
 PASS_MARKS = {
+    'ACTL4306':dict(ACTL3142=65),
     'COMP4511':dict(COMP3511=70,COMP2511=65),
     'ANAT3411':dict(ANAT2111=55,ANAT2511=55),
     'MATH2301':dict(MATH1031=65),
@@ -308,6 +313,7 @@ for code,prior in {'ACCT3708':'ACCT2542','AVIA2601':'MATH1041','AVIA3025':'AVIA2
 # A route is a conjunction of credit conditions. The outer list is OR.
 def uoc(n,prefix='',level=None,units=None,faculty=None):
     return {k:v for k,v in dict(uoc=n,prefix=prefix.split(),level=level,units=units,faculty=faculty).items() if v}
+SPECIAL['ACTL4306']=dict(pre=['ACTL3142'],review='先修 ACTL3142 或认可的等效课，须达到 65 分豁免线。')
 def routes(codes,paths,description,**fields):
     for c in codes.split():
         SPECIAL[c]=dict(creditPaths=paths,requirement=description,**fields)
@@ -998,6 +1004,17 @@ def build_one(item, doc, sets):
     school_rule = clean(doc.get('notes'))
     description = clean(doc.get('description'))
     restricted = ' '.join((description,school_rule,course['name'],clean(doc.get('additional_information'))))
+    for legacy in re.findall(r'completed ([A-Z]{4}\d{4}) cannot enrol in '+code+r'\b',restricted,re.I):
+        course['exclude']=sorted(set(course.get('exclude',[]))|{legacy.upper()})
+    consent=re.search(r'only available in (T[123]) by School Consent',restricted,re.I)
+    if consent:
+        course['review']='2027 年 '+consent[1].upper()+' 班次须先取得法学院许可，其他班次另核实适用资格。'
+    if code=='CHEM2521':
+        course['review']='须获化学学院批准后才可注册。'
+    if code=='BEES6601':
+        course['review']='本地学生须经许可，BEES 学院主修学生不得修读。'
+    if code=='CHEM1001':
+        course['note']='只能作为选修课，不能替代主修或项目规定的化学要求。'
     if code in BLOCKED:
         course['blocked'] = BLOCKED[code]
     elif re.search(r'restricted to students enrolled in the Bachelor of Exercise Physiology 3871',restricted,re.I):

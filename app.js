@@ -518,7 +518,7 @@ const criteria={query:'',school:'',pool:'',level:'',state:'',limit:48}
 function renderLibrary() {
   main.innerHTML=titleBar('课程库',action('coverage',icon('database',16)+'收录范围与来源','btn white'),records.length.toLocaleString()+' 条记录')+
     libraryFilters(records)+
-    `<div class="guide lib-guide"><span><b id="count"></b> · 含其他校区、学位和停开科目。点开课程可检查能否选入课表。</span>${action('exportCatalogue',icon('file-spreadsheet',16)+'导出筛选结果','inspect')}</div>
+    `<div class="guide lib-guide"><span><b id="count"></b> · <span id="recordScope"></span></span>${action('exportCatalogue',icon('file-spreadsheet',16)+'导出筛选结果','inspect')}</div>
     <div class="lib-grid" id="results"></div><div id="more"></div>`
   for(const [id,key] of [['search','query'],['schoolFilter','school'],['poolFilter','pool'],['levelFilter','level'],['stateFilter','state']]){
     $('#'+id).value=criteria[key]

@@ -14,6 +14,18 @@
 | [UNSW 3779](https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779) | 3,340 条本科记录及 5 门理论方向获批替代课。人工智能、计算机科学、理论计算机科学、安全工程四个方向及 MATHC2 数学辅修 | 192 UOC，2027 年 T1 至 T3，[2028 年起两个主学期](https://www.unsw.edu.au/academic-calendar-transition/faqs) |
 | [墨大 B-SCI](https://handbook.unimelb.edu.au/2027/courses/b-sci/course-structure) | [46 个主修、8 个专项](https://handbook.unimelb.edu.au/2027/courses/b-sci/majors-minors-specialisations)，[364 条理科科目](https://handbook.unimelb.edu.au/2027/components/b-sci-stdopt-1/course-structure)、[971 条广度课](https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027)，另有 SCIE10005 | 300 分，1 个主修，最多 1 个本科专项。可只保留必修，从自选课表开始 |
 
+### 墨大单科核对进度
+
+2027 年 B-SCI 的 1,336 条记录中，有 6 条永久停开记录仅供查阅。其余 1,330 门的代码与学分已与校方 EFTSL 表核对。单科页核对数量包含有资格限制的科目。能否排入还取决于开课学期、个人成绩、先修、同修、互斥及学院批准。
+
+| 范围 | 可核单科页 | 已读校方单科页 | 待核 |
+| --- | ---: | ---: | ---: |
+| 理科及首学期必修 | 359 | 345 | 14 |
+| Breadth | 971 | 333 | 638 |
+| 合计 | 1,330 | 678 | 652 |
+
+待核科目保留校方目录链接，选课条件暂用外部索引，只能用于草稿。[仅看已读取单科页](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&state=official) 或 [查看待核 Breadth](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&pool=breadth&state=unverified)。
+
 可直接查看 [墨大广度课](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&pool=breadth)、[墨大待核对单科页](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&state=unverified)、[新南通识课](https://vchangv520-lgtm.github.io/coursemap-au/?library=unsw&pool=gen) 和 [Monash 自由选修](https://vchangv520-lgtm.github.io/coursemap-au/?library=monash&pool=free)。
 
 ## 如何看待选课检查
@@ -21,7 +33,7 @@
 - 按学期检查已录入的先修、同修、顺序、互斥、重复、累计学分、课程组、等级和成绩门槛。换课时同时检查后续学年。允许留空，学位最低额度在排满后检查。支持同类课位拆分与合并。课程领域对标不表示可转学分。
 - 录入成绩可模拟相应门槛。留空时通常假设按时达标。部分条件只能以草稿保存。须另核实校区、跨学院认定、名额、背景、分级、审批、外部等效和特殊学期。2028 年及之后的开课、时间冲突与毕业资格须向学校确认。
 - Monash 以手册 FIT2120 为准。FIT3191、FIT3192 的 FIT2004 替代暂用 FIT3234 模拟，须向学院核实。IBL 假定已获录取及超修许可。部分方向含尚未发布单科代码的课组，网站显示缺口。[学院说明](https://www.monash.edu/it/current-students/courses/re-enrolment/undergraduate)
-- 新南后续年份依照 [2027 T1 入学过渡表](https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets) 预排。通识另检查学院和科目限制。具体内容重叠、论文与实际开课请复核 [myPlan](https://www.unsw.edu.au/student/managing-your-studies/resources/myplan)。
+- 新南后续年份依照 [2027 T1 入学过渡表](https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets) 预排。通识另检查学院和科目限制。89 门跨学科科目按手册指定领域计算先修学分，可在详情中展开对应课程与官方清单。具体内容重叠、论文与实际开课请复核 [myPlan](https://www.unsw.edu.au/student/managing-your-studies/resources/myplan)。
 - 墨大的名单和方向课程组直接来自 2027 Handbook。单科条件逐条标明核实状态。部分中文名、授课考核摘要及未核实条件由 [© PickMySubjects contributors 的 2027 数据](https://github.com/pickmysubjects/pickmysubjects.github.io/tree/b5e531ee6e9bfdf2815d77867d94e02434e37fb4/data) 经筛选、翻译、转化及对照校方记录后改编。相关改编数据依 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享，仅限非商业使用。
 
 ## 本地运行与核对

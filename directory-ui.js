@@ -42,6 +42,15 @@ export function renderResults(list,criteria,reset=true) {
   criteria.rows=filtered
   if(reset)criteria.limit=48
   $('#count').textContent=filtered.length.toLocaleString()+' 条记录'
+  const scope=$('#recordScope')
+  if(scope){
+    if(school==='melb'){
+      const checked=filtered.filter(([,c])=>c.source==='handbook').length
+      const pending=filtered.filter(([,c])=>c.source!=='handbook'&&c.source!=='listing').length
+      const listing=filtered.length-checked-pending
+      scope.textContent='已核单科页 '+checked+' 门 · 待核 '+pending+' 门'+(listing?' · 仅目录 '+listing+' 门':'')+'。待核科目仅作草稿。'
+    }else scope.textContent='含其他校区、学位和停开科目。点开课程可检查能否选入课表。'
+  }
   const rows=filtered.slice(0,criteria.limit).map(([code,c,s])=>{
     const info=meta[s.id]
     const status=c.blocked?'仅供查阅':c.no2027||c.notOffered2027?'2027 未开课':c.review?'需核实':''
@@ -58,10 +67,11 @@ export function renderResults(list,criteria,reset=true) {
 export function coverage(s) {
   const list=Object.values(s.courses)
   const categories=Object.entries(poolNames).map(([k,label])=>{
-    const units=list.filter(c=>!c.blocked&&!c.unclassified&&c.pools.includes(k))
+    const units=list.filter(c=>(s.id==='melb'||!c.blocked)&&!c.unclassified&&c.pools.includes(k))
     if(!units.length)return ''
-    const note=s.id==='melb'?'单科页 '+units.filter(c=>c.source==='handbook').length+' 门 · 2027 未开 '+units.filter(c=>c.no2027).length+' 门':units.filter(c=>c.review).length+' 门待核实'
-    return `<div class="stat-line"><span>${label}</span><span>${units.length} 门 · ${note}</span></div>`
+    const note=s.id==='melb'?'单科页 '+units.filter(c=>c.source==='handbook').length+' 门 · 仅查阅 '+units.filter(c=>c.blocked).length+' 门':units.filter(c=>c.review).length+' 门待核实'
+    const title=s.id==='melb'&&k==='science'?'理科含必修':label
+    return `<div class="stat-line"><span>${title}</span><span>${units.length} 门 · ${note}</span></div>`
   }).join('')
   return `<section class="scope"><h3>${meta[s.id].name} · ${list.length.toLocaleString()} 条记录</h3>${categories}
     ${s.id==='melb'?'<p class="subtle">单科页条件已录入 '+s.source.stats.rules+' 门，另有 '+(s.source.stats.secondary||0)+' 门暂用外部索引，仅作草稿。已停开且无单科页的科目保留为查阅记录。</p>':''}

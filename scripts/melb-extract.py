@@ -1452,7 +1452,7 @@ def main():
     print('B-SCI',stats)
     coverage=[
         f'2027 Handbook 列有 46 个主修、8 个专项，已核对 {len(areas)-sec} 个方向的课程分组。'+(f'其余 {sec} 个分组使用非官方索引，须复核。' if sec else ''),
-        f'官网理科学科表去重后 {len(sci)} 门，广度搜索已核对 {len(breadth)} / 971 门，另有首学期必修 SCIE10005。包含停开和非常规教学期科目。'+(f'另列 {gaps} 门归类未核定的参考科目。' if gaps else ''),
+        f'理科清单去重后 {len(sci)} 门，另有首学期必修 SCIE10005。广度清单已收录 {len(breadth)} / 971 门，其中 {counts["breadthConfirmed"]} 门已核对单科页。'+(f'另列 {gaps} 门归类未核定的参考科目。' if gaps else ''),
         f'共 {len(courses)} 条记录，其中 {unavailable} 门在 2027 年停开，后续学年待核实。另有 {retired} 门已永久停开，仅供查阅。',
         f'广度课目录中有 {counts["requisites"]} 门标有选课条件、{counts["quota"]} 门标有名额限制、{counts["overseas"]} 门标有境外授课。各类可重叠。',
         f'有 {counts["restricted"]} 门虽出现在目录，单科条件限制本学位修读或计分，保留为查阅记录。',

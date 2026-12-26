@@ -233,3 +233,33 @@ test('Dated restrictions in overview and enrolment notes apply to student plans'
   assert.match(melb.courses.AGRI20045.review,/18 岁/)
   assert.ok(melb.courses.ABPL10007.breadthConfirmed)
 })
+
+test('2027 BSc source counts reconcile with the breadth list and all provisional subjects require review',()=>{
+  const list=Object.values(melb.courses)
+  const official=list.filter(c=>c.source==='handbook')
+  const temp=list.filter(c=>['index','handbook+index'].includes(c.source))
+  assert.equal(official.length,melb.source.stats.pages)
+  assert.ok(official.length>=678)
+  assert.equal(official.length+temp.length,1330)
+  assert.ok(temp.every(c=>c.review))
+  const breadth=list.filter(c=>c.pools.includes('breadth'))
+  assert.equal(breadth.length,971)
+  assert.equal(breadth.filter(c=>c.source==='handbook').length,melb.source.stats.breadthConfirmed)
+  assert.ok(melb.source.stats.breadthConfirmed>=333)
+  assert.ok(melb.courses.ARBC30001.blocked)
+  assert.match(melb.courses.EDUC20080.requirement,/WWCC/)
+})
+
+test('An older plan with a now restricted elective still opens and reports a conflict',()=>{
+  const p=preset(unsw)
+  const slot=resolve(unsw,p).slots.find(e=>e.type==='自由选修')
+  for(const code of ['DESN1000','MATH2019','EXCH8033']){
+    assert.ok(unsw.courses[code].blocked)
+    assert.ok(!unsw.lists.free.includes(code))
+    const m=resolve(unsw,replace(p,slot.id,code))
+    assert.ok(m.issues.some(i=>i.code===code&&i.reason===unsw.courses[code].blocked))
+  }
+  assert.ok(unsw.courses.COMP3331.pools.includes('free'))
+  assert.ok(unsw.courses.FINS2618.exclude.includes('FINS1612'))
+  assert.match(unsw.courses.LAWS1021.review,/T2/)
+})

@@ -83,7 +83,10 @@ export function schedule(school,track,plan,base){
     let load=0
     for(const [j,code] of codes.entries()) {
       const course=school.courses[code]
-      if(!possible(slot,code)||!course||(!flexible&&course.credit!==target)||
+      // A handbook refresh can retire an elective in a saved plan. Keep the
+      // plan readable so resolve() can flag it. Pickers still omit that unit.
+      const retired=flexible&&typeof code==='string'&&course?.blocked&&course.credit>0
+      if((!possible(slot,code)&&!retired)||!course||(!flexible&&course.credit!==target)||
         (flexible&&(!Number.isFinite(course.credit)||course.credit<=0)))throw Error('课程不适用于此类学分')
       load+=course.credit
       set.used+=course.credit
