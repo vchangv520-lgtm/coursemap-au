@@ -683,6 +683,17 @@ document.addEventListener('keydown',e=>{
     $(e.shiftKey?'[data-act="redo"]':'[data-act="undo"]').click()
   }
 })
+function openLinkedDirectory(){
+  const query=new URLSearchParams(location.search)
+  const school=query.get('library')
+  if(!school||!Object.hasOwn(schools,school)||location.hash.startsWith('#plan='))return
+  criteria.school=school
+  const state=query.get('state'),pool=query.get('pool')
+  if(Object.hasOwn(poolNames,pool))criteria.pool=pool
+  if(['open','review','notOffered','blocked','unverified','official'].includes(state))criteria.state=state
+  view=1
+}
 load()
+openLinkedDirectory()
 render()
 importPlan()

@@ -14,6 +14,8 @@
 | [UNSW 3779](https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779) | 3,340 条本科记录及 5 门理论方向获批替代课。人工智能、计算机科学、理论计算机科学、安全工程四个方向及 MATHC2 数学辅修 | 192 UOC，2027 年 T1 至 T3，[2028 年起两个主学期](https://www.unsw.edu.au/academic-calendar-transition/faqs) |
 | [墨大 B-SCI](https://handbook.unimelb.edu.au/2027/courses/b-sci/course-structure) | [46 个主修、8 个专项](https://handbook.unimelb.edu.au/2027/courses/b-sci/majors-minors-specialisations)，[364 条理科科目](https://handbook.unimelb.edu.au/2027/components/b-sci-stdopt-1/course-structure)、[971 条广度课](https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027)，另有 SCIE10005 | 300 分，1 个主修，最多 1 个本科专项。可只保留必修，从自选课表开始 |
 
+可直接查看 [墨大广度课](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&pool=breadth)、[墨大待核对单科页](https://vchangv520-lgtm.github.io/coursemap-au/?library=melb&state=unverified)、[新南通识课](https://vchangv520-lgtm.github.io/coursemap-au/?library=unsw&pool=gen) 和 [Monash 自由选修](https://vchangv520-lgtm.github.io/coursemap-au/?library=monash&pool=free)。
+
 ## 如何看待选课检查
 
 - 按学期检查已录入的先修、同修、顺序、互斥、重复、累计学分、课程组、等级和成绩门槛。换课时同时检查后续学年。允许留空，学位最低额度在排满后检查。支持同类课位拆分与合并。课程领域对标不表示可转学分。

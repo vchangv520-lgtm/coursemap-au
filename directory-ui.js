@@ -23,11 +23,22 @@ export const libraryFilters=list=>`<div class="filters library-filters">${field(
   ${select('levelFilter','全部级别',levels)}
   ${select('stateFilter','全部记录',[['open','有候选位置'],['official','已读取单科页'],['unverified','未核对单科页'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
   </div>`
+export function recordState(s,c,state) {
+  switch (state) {
+    case 'official': return s.id!=='melb'||c.source==='handbook'
+    case 'unverified': return s.id==='melb'&&c.source!=='handbook'&&!c.blocked
+    case 'notOffered': return c.no2027||c.notOffered2027
+    case 'review': return !c.blocked&&!!c.review
+    case 'blocked': return !!c.blocked
+    case 'open': return !c.blocked&&c.pools.length>0
+    default: return true
+  }
+}
 export function renderResults(list,criteria,reset=true) {
   const {query,school,pool,level,state}=criteria
   const filtered=list.filter(([code,c,s])=>
     (!school||s.id===school)&&(!pool||c.pools.includes(pool))&&(!level||level===keyLevel(c))&&
-    (!state||(state==='official'?sourceLabel(s,c)==='已读取单科页':state==='unverified'?sourceLabel(s,c)!=='已读取单科页':state==='notOffered'?c.no2027||c.notOffered2027:state==='review'?!c.blocked&&c.review:state==='blocked'?c.blocked:!c.blocked&&c.pools.length))&&matches(code,c,query))
+    recordState(s,c,state)&&matches(code,c,query))
   criteria.rows=filtered
   if(reset)criteria.limit=48
   $('#count').textContent=filtered.length.toLocaleString()+' 条记录'

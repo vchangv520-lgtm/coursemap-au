@@ -184,3 +184,11 @@ test('2028 UNSW optional terms allow no more than two courses and 12 UOC',()=>{
     assert.match(errors(unsw,p),/最多 2 门且不超过 12 UOC/)
   }
 })
+test('Public Melbourne verification filter excludes retired subject pages',async()=>{
+  const {recordState}=await import('../directory-ui.js')
+  const rows=Object.values(melb.courses)
+  const count=state=>rows.filter(c=>recordState(melb,c,state)).length
+  assert.equal(count('unverified'),melb.source.stats.secondary||0)
+  assert.equal(count('official'),melb.source.stats.rules)
+  assert.equal(count('official')+count('unverified')+count('blocked'),rows.length)
+})
