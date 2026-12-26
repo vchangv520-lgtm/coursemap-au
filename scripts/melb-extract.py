@@ -501,6 +501,10 @@ def atomic_rule(seq):
 def official_rule(seq):
     if none_text(seq):return True
     if not seq:return None
+    if len(seq)>=3 and seq[-2]=='OR' and str(seq[-1]).lower().rstrip('.')=='equivalent' and 'AND' not in seq:
+        base=official_rule(seq[:-2])
+        if base is not None and not isinstance(base,bool):
+            return join('any',[base,{'check':'须由学校认可同等资历'}])
     if len(seq)==2 and isinstance(seq[0],str) and isinstance(seq[1],list):
         points=re.fullmatch(r'(?:at least |a minimum of )?(\d+(?:\.5)?) (?:credit )?points (?:of subjects )?from(?: the following)?(?: subjects)?:?',seq[0],re.I)
         if points:return {'points':float(points[1]),'from':seq[1]}
@@ -589,12 +593,43 @@ def official_rule(seq):
     if not terms or not isinstance(seq[-1],list) or (connector=='any' and len(terms)!=2):return None
     return join(connector,terms)
 
+# Common Handbook text attached to first enrolment in a language.
+# Only strip a known set of paragraphs; any additional condition remains
+# visible to the importer and must parse independently.
+LANGUAGE_NOTICE={'b78040d8641d3dcf90327d14986ab83c327e9bbf102490b9a4ee93832ceac348':5}
+
+def language_rule(code,seq,course):
+    for digest,n in LANGUAGE_NOTICE.items():
+        if len(seq)<n or hashlib.sha256(arr_json(seq[-n:]).encode()).hexdigest()!=digest:continue
+        entry={'check':'首次选修该语种须完成语言问卷和适用的分级测试，按获准级别入读'}
+        course['placement']=True
+        rest=seq[:-n]
+        if not rest:return entry
+        alternative=False
+        while rest and isinstance(rest[-1],str) and rest[-1].lower().rstrip('.') in ('or','equivalent','or equivalent'):
+            alternative=True
+            rest=rest[:-1]
+        if not rest:return entry
+        base=official_rule(rest)
+        if base is None or base is True or base is False:return None
+        if isinstance(base,str):course['languagePath']=[base]
+        elif isinstance(base,dict) and 'any' in base and all(isinstance(k,str) for k in base['any']):
+            course['languagePath']=base['any']
+        if not alternative:
+            course['extraReview']=entry['check']
+            return base
+        return {'any':[base,entry]}
+    return None
+
 def interpret(code,seq,course):
     """Structured clauses with explicit conditions that depend on the programme."""
     tables=[v for v in seq if isinstance(v,list)]
     raw=' '.join(' '.join(v) if isinstance(v,list) else v for v in seq)
     recorded=override(code,'pre',seq,course)
     if recorded is not None:return recorded
+    if 'placement test' in raw.lower():
+        result=language_rule(code,seq,course)
+        if result is not None:return result
     if not tables:
         phrase=contextual_rule(raw)
         if phrase is not None:return phrase

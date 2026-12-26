@@ -122,3 +122,17 @@ test('Counts of distinct courses, discipline filters and permitted co-enrolment 
   assert.ok(issues(plan('CHEM30012 CHEM30016 CHEM30014 CHEM30013')).some(x=>x.includes('CHEM30013')))
   assert.ok(!issues(plan('CHEM30012 CHEM30016 CHEM30014 CHEM30015 CHEM30013')).some(x=>x.includes('CHEM30013')))
 })
+
+test('Language entry scores, directional exclusions and concurrent commerce alternatives',()=>{
+  assert.deepEqual(issues(plan('CLAS10006'),{latin:0}),[])
+  assert.ok(issues(plan('CLAS10006'),{latin:33}).length)
+  assert.ok(issues(plan('CLAS10014'),{latin:24}).length)
+  assert.deepEqual(issues(plan('CLAS10014'),{latin:25}),[])
+  assert.deepEqual(issues(plan('CLAS10007','CLAS10014'),{latin:0}),[])
+  assert.ok(issues(plan('CHIN10004','CHIN10009')).length)
+  assert.ok(issues(plan('CHIN10004 CHIN10009')).length)
+  assert.deepEqual(issues(plan('CHIN10009','CHIN10004')),[])
+  assert.ok(issues(plan('MAST10006 BUSA20001')).length)
+  assert.deepEqual(issues(plan('MAST20006 BUSA20001')),[])
+  assert.ok(courses.BUSA20001.pre.includes('CMCE10002'))
+})

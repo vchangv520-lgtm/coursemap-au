@@ -24,6 +24,8 @@ export const fields = {
     ['chemistry','VCE Chemistry 3/4','0–50 原始分。未修读填 0，29 分或以上不能修 CHEM10007。',50],
     ['physics','VCE Physics 3/4','0–50 原始分。未修读填 0，25 分或以上不能修 PHYC10009。',50],
     ['specialist','VCE Specialist Mathematics 3/4','0–50 原始分。未修读可填 0，其他等效资格请留空。',50],
+    ['latin','VCE Latin','未修填 0。已修须核对入门课限制，进阶路径通常需 25 分。',50],
+    ['ancientGreek','VCE Ancient Greek','未修填 0。具有其他等效资格请留空。',50],
     ['MAST10005','MAST10005','进阶微积分二的衔接路径参考 80 分'],
     ['MAST10006','MAST10006','MAST20004 至少 60 分，部分进阶数学至少 75 分'],
     ['MAST10021','MAST10021','用于 MAST20004 须达 60 分'],

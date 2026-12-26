@@ -1,5 +1,7 @@
 import {completedBefore} from '../schedule.js'
 import catalogue from './melb-data.js'
+const highSchoolFields={'Specialist Mathematics':'specialist','Mathematical Methods':'methods',
+  Physics:'physics',Chemistry:'chemistry',Latin:'latin','Ancient Greek':'ancientGreek'}
 
 // A missing externally assessed qualification stays in review. It never counts
 // as a confirmed pass. We can still reject an impossible in-plan course sequence.
@@ -13,8 +15,7 @@ const meets = (rule, earlier, marks, current = earlier) => {
       (!Number.isFinite(marks[rule.course]) || marks[rule.course] >= (rule.mark || 0))
   }
   if (rule.high) {
-    const fields={'Specialist Mathematics':'specialist','Mathematical Methods':'methods',Physics:'physics',Chemistry:'chemistry'}
-    const scores=rule.high.split(' / ').map(name=>marks[fields[name]])
+    const scores=rule.high.split(' / ').map(name=>marks[highSchoolFields[name]])
     return scores.some(score=>!Number.isFinite(score)||score>=(rule.mark||1))
   }
   if (rule.wam && Number.isFinite(marks.wam)) return marks.wam >= rule.wam
@@ -73,6 +74,8 @@ function validate({entries,areas=[],plan={}}) {
     }
   }
   for (const {course,code,index,term,year} of entries) {
+    if(course.excludedHigh && marks[highSchoolFields[course.excludedHigh]]>0)
+      issues.push(code+' 不能在已修 VCE '+course.excludedHigh+' 的情况下选择。')
     if(course.requiredYear&&year!==course.requiredYear)
       issues.push(code+' 限本届的 '+course.requiredYear+' 学年修读。')
     const rules = course.pathway || []
