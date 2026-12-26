@@ -83,7 +83,7 @@ const courses = {
   COMP6080: unit('Web Front-End Programming', 'Web 前端编程', '13',
     '使用 HTML、CSS、JavaScript 和声明式框架构建交互界面。实践异步网络请求、可访问性、用户体验设计和前端测试。', { pre: ['COMP1531', 'COMP2521'] }),
   COMP6131: unit('Software Security Analysis', '软件安全分析', '2',
-    '研究自动化源代码分析与形式化验证的基本思想。理解静态分析在软件质量保证中的适用范围，评估工具报告的可靠性。', { pre: ['MATH1081', 'COMP2521'], note: '本方案要求 COMP2521 至少 70 分。手册另允许以 COMP6771 满足该项。' }),
+    '研究自动化源代码分析与形式化验证的基本思想。理解静态分析在软件质量保证中的适用范围，评估工具报告的可靠性。', { pre: ['MATH1081', 'COMP2521'], note: '先修 COMP6771 或 COMP2521 至少 70 分，另需 MATH1081。' }),
   COMP6420: unit('Hardware Security', '硬件安全', '1',
     '研究计算平台如何建立对底层硬件的信任。由印刷电路板到集成电路，比较不同组件的安全属性与保障方法。', { pre: ['COMP1521', 'COMP3222'], note: '建议已有基础安全知识。' }),
   COMP6441: unit('Security Engineering and Cyber Security', '安全工程与网络安全', '3',
@@ -125,7 +125,7 @@ const courses = {
   COMP3511: unit('Human Computer Interaction', '人机交互', '2',
     '访谈和观察用户，把使用情境转化为设计需求。应用界面与视觉设计原则制作交互原型，再通过可用性评估发现需要改进的地方。', { min: 48 }),
   COMP9242: unit('Advanced Operating Systems', '高级操作系统', '3',
-    '在操作系统基础上进一步研究现代系统的设计、实现技术与研究问题。讨论不同底层架构如何支持网络、嵌入式和实时应用。', { pre: ['COMP3231'], note: '本方案要求 COMP3231 至少 75 分。' }),
+    '在操作系统基础上进一步研究现代系统的设计、实现技术与研究问题。讨论不同底层架构如何支持网络、嵌入式和实时应用。', { pre: ['COMP3231'], note: '先修 COMP3231 或 COMP3891，成绩至少 75 分。' }),
   COMP9312: unit('Data Analytics for Graphs', '图数据分析', '23',
     '研究如何在大规模稀疏图上高效实现搜索和路径算法。比较外存、分布式与多核方案，并接触图神经网络的节点分类和链接预测。', { pre: ['COMP2521', 'COMP3311'] }),
   COMP9319: unit('Web Data Compression and Search', '网页数据压缩与搜索', '2',
@@ -323,7 +323,7 @@ function validate({ entries, track }) {
       issues.push('COMP9491 之前须完成 COMP9444、COMP9417、COMP9517 和 COMP4418 中的至少两门')
     }
     if (item.code === 'COMP4940' && sumUoc(before(item).filter(o =>
-      computing.includes(o.code) && o.type !== '方向必修')) < 30) {
+      (o.course.pools?o.course.pools.includes('comp')||o.course.pools.includes('upper'):computing.includes(o.code)) && o.type !== '方向必修')) < 30) {
       issues.push('COMP4940 之前须修完至少 30 UOC 三级及以上计算机选修，可提前修读更多高年级 COMP 课')
     }
   }
@@ -331,7 +331,7 @@ function validate({ entries, track }) {
   // so that a partially completed plan never gets stuck on a final core slot.
   const eligible = entries.filter(o => ['计算选修', '高阶选修', '方向选修', '指定选修'].includes(o.type))
   const electiveBudget = track.id === 'cs' ? 60 : 54
-  if (sumUoc(eligible.filter(o => !upper.includes(o.code))) > electiveBudget - 30) {
+  if (sumUoc(eligible.filter(o => !(o.course.pools?o.course.pools.includes('upper'):upper.includes(o.code)))) > electiveBudget - 30) {
     issues.push('计算、方向及高阶选修中至少 30 UOC 应为 COMP4、COMP6 或 COMP9 系列，自由选修和必修不计入此项')
   }
   return issues
@@ -342,6 +342,7 @@ export default {
   total: 192, unit: 'UOC', url: handbook + 'programs/2027/3779',
   sources: [
     { label: '四方向过渡课表', url: 'https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets' },
+    { label: '2028 年校历转换', url:'https://www.unsw.edu.au/academic-calendar-transition/faqs' },
     { label: '学期转换与 myPlan', url: 'https://www.unsw.edu.au/student/managing-your-studies/resources/myplan' },
     { label: '2027 课程时间表', url: 'https://timetable.unsw.edu.au/2027/' },
     { label: '数学辅修 MATHC2', url: majorUrl('MATHC2') },
@@ -353,11 +354,11 @@ export default {
   ],
   rules: [
     '2027 年 2 月按 Term 1 入学，首年为 T1、T2、T3，示例分别修 18、18、12 UOC。2028 年起采用 Flex-Semester，每年两个主学期，标准负荷各 24 UOC。S1 和 S2 仅为模拟排期，2028 年开课信息将在 2027 年 9 月开放选课前确认。',
-    '四个方向选一。总计 192 UOC，其中方向 144、自由选修 36、通识 12。通识课从工程学院以外具有 General Education 标记的课程中选择，MATH 与 DATA 不可计入。示例仅收录部分可选课。',
+    '四个方向选一。总计 192 UOC，其中方向 144、自由选修 36、通识 12。通识课从工程学院以外具有 General Education 标记的课程中选择，MATH 与 DATA 不可计入。可搜索 2027 目录，按教学地点和选课条件核实。',
     '须维持 WAM 至少 65，低于门槛将转入 3778。MATH1241 要求前序数学课达到 CR，COMP3821 要求离散数学和数据结构各至少 70 分。模拟按已达到标注的单科与均分门槛排课。',
     '启动论文前须达到 WAM 65，已修至少 120 UOC，含 66 UOC 共同核心和 30 UOC 三级以上计算机选修。示例在前三年就安排了足额的计算类选修。若改用自由选修中的高年级 COMP 课满足此条件，模拟会计入，学院认定需另行确认。',
     '2027 方向手册仍列三段式 COMP4961 至 4963。按本届官方过渡表，2030 年改排 COMP4940（6 UOC）和 COMP4941（12 UOC）。请在论文申请前复核。',
-    '自由选修可用于数学辅修 MATHC2。辅修有独立的 36 UOC 要求，含 12 UOC 一年级数学核心与至少 24 UOC 指定数学选修。模拟不认定辅修，核心重叠学分如何处理需另行确认。'
+    '自由选修可用于数学辅修 MATHC2。辅修有独立的 36 UOC 要求，含 12 UOC 一年级数学核心与至少 24 UOC 指定数学选修。可添加数学辅修并检查组别，核心重叠学分如何处理需另行确认。'
   ],
   courses, tracks, validate
 }

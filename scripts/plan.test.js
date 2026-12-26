@@ -86,6 +86,6 @@ test('Optional marks trigger only the applicable thresholds',()=>{
   assert.deepEqual(check(unsw,{MATH1141:64}),['MATH1241'])
   assert.equal(check(monash,{wam:69}).length,1)
   assert.deepEqual(check(monash,{wam:70}),[])
-  assert.deepEqual(check(melb,{specialist:29}),['MAST10005'])
-  assert.deepEqual(check(melb,{specialist:28}),[])
+  assert.deepEqual(check(melb,{specialist:30}),['MAST10005'])
+  assert.deepEqual(check(melb,{specialist:29}),[])
 })

@@ -1,13 +1,16 @@
+import {selectedAreas,titled,courseStatus} from './catalogue.js'
+import {schedule,pickValue} from './schedule.js'
+import {degreeCheck} from './degree.js'
 import {checkMarks} from './eligibility.js'
 
 // Entry year never follows the device clock. A term index is local to one degree.
 export const entryYear = 2027
 export const credits = entries => entries.reduce((sum, s) => sum + (s.course?.credit || 0), 0)
-export const choices = slot => [...new Set([slot.code, ...(slot.options || [])])]
+export const choices = slot => slot.allowed ? slot.options : [...new Set([slot.code, ...(slot.options || [])].filter(Boolean))]
 export const level = code => Number(code.match(/\d/)?.[0])
 export const group = rule => Array.isArray(rule) ? rule : [rule]
-export const isChoice = slot => choices(slot).length > 1
-export const formatTerm = term => (term[0] === 'T' ? 'Term ' : 'Semester ') + term.slice(1)
+export const isChoice = slot => slot.allowed ? slot.options.length>1 : choices(slot).length > 1
+export const formatTerm = term => ({SU:'Summer · 年初',WI:'Winter · 年中',SSA:'Summer · 年末',N1:'北半球第一学期',FY:'全年课',FY2:'跨年课',EX1:'S1 延长',EX2:'S2 延长',A1:'S1 其他班期',A2:'S2 其他班期',OCT:'10 月',FEB:'2 月',MAR:'3 月',APR:'4 月',JUN:'6 月',JUL:'7 月',SEP:'9 月',NOV:'11 月'})[term] || (term[0] === 'T' ? 'Term ' : 'Semester ') + term.slice(1)
 
 export function template(school, track) {
   const slots = []
@@ -16,7 +19,7 @@ export function template(school, track) {
     const year = entryYear + y
     const term = (school.id === 'unsw' && y === 0 ? 'T' : 'S') + (t + 1)
     for (const slot of items) {
-      const target = school.courses[slot.code].credit
+      const target = slot.target??school.courses[slot.code].credit
       slots.push({pos:slots.length, index, year, term, target, slot})
     }
     index++
@@ -40,29 +43,23 @@ export function resolve(school, plan) {
   const {picks, order} = plan
   if (!Array.isArray(order) || !Array.isArray(picks) || order.length !== base.length ||
       new Set(order).size !== base.length || picks.length !== order.length) throw Error('方案长度不符')
-  const slots = base.map((position, pos) => {
-    const id = order[pos]
-    const {slot, target} = base[id]
-    const code = picks[id]
-    if (!Number.isInteger(id) || target !== position.target ||
-        (code !== null && (!choices(slot).includes(code) || school.courses[code]?.credit !== target))) {
-      throw Error('课程不适用于当前方案')
-    }
-    return {...position, slot, id, code, course:school.courses[code], type:slot.type}
-  })
+  const slots=schedule(school,track,plan,base)
+  const areas=selectedAreas(school,plan)
   const entries = slots.filter(s => s.code)
   const issues = []
   for (const e of entries) {
     const {id, code, course:c, term, index} = e
     const add = (key, reason) => issues.push({id, key:id + '/' + code + '/' + key, reason, code})
     const before = entries.filter(other => other.index < index)
-    if (entries.some(o => o.code === code && o.id !== id)) add('dup', '同一门课不能重复计分')
-    if (c.terms?.length && !c.terms.includes(term)) add('term',term + ' 不在已收录的开课学期内')
+    if (c.no2027&&e.year===2027)add('no2027','2027 年不开设')
+    if (c.blocked)add('blocked', c.blocked)
+    if (entries.filter(o=>o.code===code).length>(c.repeatLimit||1)||entries.some(o=>o.code===code&&o.id!==id&&o.index===index)) add('dup', '同一门课不能重复计分')
+    if (c.terms?.length && !c.terms.includes(term) && !(school.id==='unsw' && e.year>2027 && ['S1','S2'].includes(term))) add('term',term + ' 不在已收录的开课学期内')
     if (c.min && credits(before) < c.min) add('min','开课前需修满 ' + c.min + ' ' + school.unit + '，当前 ' + credits(before))
     for (const k of ['pre','co']) {
       for (const rule of c[k] || []) {
         const codes = group(rule)
-        const ok = entries.some(o => codes.includes(o.code) && (k === 'pre' ? o.index < index : o.index <= index))
+        const ok = entries.some(o => o.id!==id && codes.includes(o.code) && (k === 'pre' ? o.index < index : o.index <= index))
         if (!ok) add(k + codes.join(),(k === 'pre' ? '需提前修完 ' : '需先修或同修 ') + codes.join(' 或 '))
       }
     }
@@ -71,16 +68,22 @@ export function resolve(school, plan) {
     }
   }
   issues.push(...checkMarks(plan,entries))
-  const global = school.validate?.({track, entries}) || []
-  global.forEach(reason => issues.push({id:-1, key:'global/' + reason, reason}))
-  return {school, plan, track, slots, entries, issues, missing:slots.length-entries.length, total:credits(entries)}
+  const missing=slots.length-entries.length, total=credits(entries)
+  const full=!missing&&total===school.total
+  const extra=school.source ? degreeCheck(school,track,plan,areas,entries,full) : {errors:[],warnings:[],stats:[],progress:[]}
+  const global=[...(school.validate?.({track,entries,areas,plan,full})||[]),...extra.errors]
+  if(!missing&&!full)global.push('未达到规定的学位总学分')
+  ;[...new Set(global)].forEach(reason=>issues.push({id:-1,key:'global/'+reason,reason}))
+  const reviews=entries.map(e=>{
+    const c=e.course
+    const reason=(e.type==='方向选修'&&c.approval)||courseStatus(c,school,e.year)||(!/^[ST][123]$/.test(e.term)&&'独立教学期须确认日期和负荷。')
+    return {e,reason}
+  }).filter(x=>x.reason)
+  return {school,plan,track:titled(track,areas),slots,entries,issues,missing,total,areas,reviews,
+    warnings:extra.warnings,stats:extra.stats,progress:extra.progress}
 }
 
-export function replace(plan, id, code) {
-  const picks = plan.picks.slice()
-  picks[id] = code
-  return {...plan, picks}
-}
+export const replace=pickValue
 
 export function swap(plan, a, b) {
   const order = plan.order.slice()
@@ -96,8 +99,12 @@ export function newIssues(model, next) {
 }
 
 export function blockReason(model, next) {
-  const issue = newIssues(model, next)[0]
-  return issue ? [issue.code, issue.reason].filter(Boolean).join(' · ') : ''
+  try {
+    const issue=newIssues(model,next)[0]
+    return issue ? [issue.code, issue.reason].filter(Boolean).join(' · ') : ''
+  } catch (error) {
+    return error.message
+  }
 }
 
 export function periods(slots) {

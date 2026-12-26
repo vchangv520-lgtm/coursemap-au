@@ -3,7 +3,7 @@ import {entryYear, credits, formatTerm, periods, isChoice} from './engine.js'
 export const meta = {
   monash: {name:'Monash', cn:'蒙纳士大学', degree:'人工智能高级荣誉学士', tag:'BAI Advanced', label:'修读方案', guide:'人工智能算法与模型为固定方向。实践项目、获批的 IBL 实习和选修主修会改变课程安排。'},
   unsw: {name:'UNSW', cn:'新南威尔士大学', degree:'高级计算机科学荣誉学士', tag:'Advanced CS', label:'专业方向', guide:'从四个 Specialisation 中选择一个。2027 年按 T1、T2、T3 修读，2028 年起按 Flex-Semester 的两个常规学期规划。'},
-  melb: {name:'UniMelb', cn:'墨尔本大学', degree:'理学学士', tag:'BSc', label:'主修方向', guide:'选择一个 Major。这里收录了与计算机、数据及工程相关的路径，部分含专项方向。其他专业请查看学校专业目录。'}
+  melb: {name:'UniMelb', cn:'墨尔本大学', degree:'理学学士', tag:'BSc', label:'主修方向', guide:'选一个 Major，另可添加一个本科专项。可以从目录自选，也可以加载预排示例后调整。'}
 }
 export const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 export const icon = (name, size=18) => `<svg class="ic" width="${size}" height="${size}" aria-hidden="true"><use href="./assets/icons.svg#${name}"></use></svg>`
@@ -38,6 +38,7 @@ export function years(y, lang) {
     <span class="divider"></span><div class="toggle">${action('lang:zh','中文',lang==='zh'?'on':'')}${action('lang:en','EN',lang==='en'?'on':'')}</div></div></div>`
 }
 
+export const areaButton=s=>s.id==='melb'?'主修与专项目录':s.id==='monash'?'主修与辅修目录':'数学辅修'
 export function projectTop(m,p) {
   const {school:s,track:t} = m, info = meta[s.id]
   return `<div class="campus">
@@ -49,6 +50,10 @@ export function projectTop(m,p) {
   </div>
   <div class="switcher">${action('track:'+p,icon('git-branch',16)+`<span>${info.label}</span><b>${esc(t.zh)}</b>`+icon('chevron-down',16),'track',info.label+' · '+t.zh+' · '+t.name)}
   ${ib('settings:'+p,'ellipsis','方案设置与重置','setting',20)}
+  </div>
+  <div class="path-links">
+    ${action('areas:'+p+':'+s.id,icon('library',15)+areaButton(s),'inspect')}
+    ${m.areas.length?action('progress:'+p,'方向进度 '+icon('chevron-right',14),'inspect'):action('scope:'+s.id,'收录范围'+icon('chevron-right',14),'quiet-link')}
   </div>`
 }
 
@@ -70,6 +75,7 @@ export function yearPanel(m,p,y,lang) {
   const year=entryYear+y
   const selected = slots.filter(e=>e.year===year)
   if(!selected.length) return `<div class="finished">${icon('graduation-cap',44)}<h3>三年制本科无第四年</h3><p>${track.plan.length} 年课程止于 ${entryYear+track.plan.length-1} 年。<br>如继续申请荣誉年，需单独规划。</p>${action('year:2','回到 Year 3','btn white')}</div>`
+  const pending=m.reviews.filter(({e})=>e.year===year).length
   const remaining = selected.filter(e=>!e.code).length
   return `<div class="terms">${periods(selected).map(list=>`<section class="term">
     <div class="term-head"><h3>${formatTerm(list[0].term)}</h3>
@@ -77,7 +83,7 @@ export function yearPanel(m,p,y,lang) {
     ${list.map(e=>row(s,e,p,lang,issues)).join('')}
   </section>`).join('')}</div>
   <div class="summary"><span>本学年 <b>${credits(selected)} ${s.unit}</b>${remaining?' · '+remaining+' 门待选':''}</span>
-  ${action('audit:'+p,(issues.length?icon('triangle-alert',16):icon('list-checks',16))+(issues.length?issues.length+' 项冲突':'选课检查')+icon('chevron-right',15),'inspect '+(issues.length?'warn-text':''))}</div>`
+  ${action('audit:'+p,(issues.length?icon('triangle-alert',16):icon('list-checks',16))+(issues.length?issues.length+' 项冲突':pending?pending+' 门待核实':'选课检查')+icon('chevron-right',15),'inspect '+(issues.length?'warn-text':pending?'amber-text':''),'选课检查'+(pending?' · 本学年 '+pending+' 门待核实':''))}</div>`
 }
 export function requirements(m,p) {
   const {school:s, track:t, issues, missing, total} = m
@@ -92,6 +98,7 @@ export function requirements(m,p) {
     ${action('audit:'+p,icon('list-checks')+'选课检查 · '+issues.length+' 项冲突，'+missing+' 门待选'+icon('chevron-right',15),'btn wide '+(issues.length?'amber':'white'))}
     ${action('marks:'+p,icon('calculator',16)+'成绩假设 · '+(Object.keys(m.plan.marks||{}).length?'已设置':'选填成绩门槛')+icon('chevron-right',15),'btn wide mark-launch')}
     ${t.note?banner('lightbulb',esc(t.note)):''}
+    ${action('progress:'+p,icon('list-checks',16)+'方向与学分进度','btn wide white')}
     <h4>学位与进阶要求</h4><ul>${s.rules.map(rule => '<li>'+esc(rule)+'</li>').join('')}</ul>
     <h4>规则来源</h4><div class="links">${link(s.url,'2027 学位 Handbook')}${t.url?link(t.url,t.zh):''}${s.sources.map(src=>link(src.url,src.label)).join('')}</div>
     </div>`
@@ -114,7 +121,7 @@ export function printable(models) {
   ${periods(slots.filter(e=>e.year===entryYear+y)).map(term=>`
     <h3>${formatTerm(term[0].term)} · ${credits(term)} ${s.unit}</h3>
     ${term.map(e=>`<div class="printrow"><b>${e.code || '待选'} · ${esc(e.type)} · ${e.target} ${s.unit}</b><br>${esc(e.course?.zh)} ${esc(e.course?.name)}</div>`).join('')}`).join('')||'无第四年课程'}</section>`).join('')}</div>
-    <p>2027 年入学模拟方案 · 先修假设按时通过，成绩、审批及未来开课时间以校方为准。UNSW 自 2028 年转入双学期。</p></article>`).join('')
+    <p>2027 年入学模拟草稿 · 先修假设按时通过，成绩、审批及未来开课时间以校方为准。UNSW 自 2028 年转入双学期。</p></article>`).join('')
 }
 
 export function comparison(models, topic) {

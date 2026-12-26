@@ -1,32 +1,34 @@
 # CourseMap
 
-[打开选课对比网站](https://vchangv520-lgtm.github.io/coursemap-au/)
+[打开 2027 入学选课对比](https://vchangv520-lgtm.github.io/coursemap-au/)
 
-以 2027 年初入学为起点，在同一时间轴上模拟澳洲本科选课。可使用预填方案，或点方向右侧的「···」从固定课或空课表开始。可添加同一所大学的其他方向。按课程领域对标仅表示内容相关，不代表课程等效或可申请学分互认。
+点每栏下方的目录自选方向，或在一所学校添加多个不同方案。使用 Year 1 至 Year 4 切换年份。点击课程名换课，点击 ⓘ 查看条件、内容与原校手册。点「方向进度」查看尚缺的课组，点各栏底部的检查按钮查看冲突与待核实事项。
 
-| 学位 | 修读范围 | 学分 |
+## 课程目录
+
+2026 年 12 月 26 日整理。以下为 2027 Handbook 的记录范围。停开、外校区、外学位条目可供查阅。候选包含需确认资格的课程，分类之间可重叠。各类数量、规则来源和更新进度在「课程库 → 收录范围与来源」可查。
+
+| 学位 | 目录与方向 | 模拟结构 |
 | --- | --- | --- |
-| [Monash C3002](https://handbook.monash.edu/2027/courses/C3002) | AI 算法与模型，项目制或 IBL，可搭配 CS 或数据科学主修 | 192 cp，4 年 |
-| [UNSW 3779](https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779) | AI、计算机科学、理论计算机科学、安全工程 | 192 UOC，4 年 |
-| [UniMelb B-SCI](https://study.unimelb.edu.au/find/courses/undergraduate/bachelor-of-science/structure/) | 计算与软件系统、数据科学、统计与随机过程、数理运筹学、应用数学、纯数学、电气与机电工程系统 | 300 points，3 年 |
+| [Monash C3002](https://handbook.monash.edu/2027/courses/C3002) | 5,384 条单科记录。103 个主修、128 个辅修、27 个扩展主修，含分支和受限方向 | 192 cp，人工智能算法与模型，项目或 IBL。48 cp 自由选修 |
+| [UNSW 3779](https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779) | 3,340 条本科记录及 5 门理论方向获批替代课。人工智能、计算机科学、理论计算机科学、安全工程四个方向及 MATHC2 数学辅修 | 192 UOC，2027 年 T1 至 T3，[2028 年起两个主学期](https://www.unsw.edu.au/academic-calendar-transition/faqs) |
+| [墨大 B-SCI](https://handbook.unimelb.edu.au/2027/courses/b-sci/course-structure) | [46 个主修、8 个专项](https://handbook.unimelb.edu.au/2027/courses/b-sci/majors-minors-specialisations)，[364 条理科科目](https://handbook.unimelb.edu.au/2027/components/b-sci-stdopt-1/course-structure)、[971 条广度课](https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027)，另有 SCIE10005 | 300 分，1 个主修，最多 1 个本科专项。可只保留必修，从自选课表开始 |
 
-## 规则范围
+## 如何看待选课检查
 
-- 默认课表为示例。课程库和路径经过筛选，覆盖 20 套模板的可选范围。点课名更换课程或调整学期，点 ⓘ 看课程内容、限制与原校 Handbook。
-- 每栏按学期依次检查先修、同修、重复、互斥、学分累计和已录入的学位约束。只允许等学分位置交换。缺课时可暂存草稿，已有冲突和留空位置会显示在选课检查中。
-- 模拟假定按时通过。成绩假设只检查列出的分数门槛。未建模个人学分减免、补考、课表时间冲突、名额及学校审批。未来开课按现有信息预排。
-- Monash 项目管理课采用手册 FIT2120。FIT3191 与 FIT3192 的 FIT2004 替代暂以 FIT3234 模拟，须向学院确认。IBL 路径假定获录取并获批超修。[学院换课说明](https://www.monash.edu/it/current-students/courses/re-enrolment/undergraduate)
-- UNSW 依照 [2027 T1 入学过渡表](https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets) 从 2028 年起使用两个主学期。论文按两段式预排。未来单科开课请复核 [myPlan](https://www.unsw.edu.au/student/managing-your-studies/resources/myplan)。
-- 墨大只覆盖与计算、数学、工程相关的部分专业，计算与软件系统提供 AI、高级计算和不带专项三种选择。部分 Handbook 页面有人工验证，资料来自校方专业页、[理学院指南](https://science.unimelb.edu.au/students/course-guide-bachelor-of-science) 和 [非官方课程索引](https://pickmysubjects.github.io/majors/)。正式选课前请逐科核实。
+- 按学期检查已录入的先修、同修、顺序、互斥、重复、累计学分、课程组、等级和成绩门槛。换课时同时检查后续学年。允许留空，学位最低额度在排满后检查。支持同类课位拆分与合并。课程领域对标不表示可转学分。
+- 录入成绩可模拟相应门槛。留空时通常假设按时达标。部分条件只能以草稿保存。须另核实校区、跨学院认定、名额、背景、分级、审批、外部等效和特殊学期。2028 年及之后的开课、时间冲突与毕业资格须向学校确认。
+- Monash 以手册 FIT2120 为准。FIT3191、FIT3192 的 FIT2004 替代暂用 FIT3234 模拟，须向学院核实。IBL 假定已获录取及超修许可。部分方向含尚未发布单科代码的课组，网站显示缺口。[学院说明](https://www.monash.edu/it/current-students/courses/re-enrolment/undergraduate)
+- 新南后续年份依照 [2027 T1 入学过渡表](https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets) 预排。通识另检查学院和科目限制。具体内容重叠、论文与实际开课请复核 [myPlan](https://www.unsw.edu.au/student/managing-your-studies/resources/myplan)。
+- 墨大的名单和方向课程组直接来自 2027 Handbook。单科条件逐条标明核实状态。部分中文名、授课考核摘要及未核实条件由 [© PickMySubjects contributors 的 2027 数据](https://github.com/pickmysubjects/pickmysubjects.github.io/tree/b5e531ee6e9bfdf2815d77867d94e02434e37fb4/data) 经筛选、翻译、转化及对照校方记录后改编。相关改编数据依 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 共享，仅限非商业使用。
 
-## 本地运行
+## 本地运行与核对
 
-使用 Node.js 20+ 执行 `npm test`。使用 Python 3 和 `npm start` 在本机启动静态服务器，打开 <http://127.0.0.1:4057/>。无需安装项目依赖。
+使用 Node.js 20+ 执行 `npm test` 与 `node scripts/monash-check.mjs`。使用 Python 3 和 `npm start` 启动静态服务器，打开 <http://127.0.0.1:4057/>。运行网站无需安装依赖。
 
-- `data/` 提供三校课程、方案、来源和学位级检查。
-- `engine.js` 负责课位、时序及修改后的全程校验。`eligibility.js` 处理可选的分数假设。
-- `topics.js` 为手动归纳的对比领域。`ui.js` 与 `app.js` 负责浏览器界面、方案和导出。
-- 方案与成绩仅在当前浏览器本地保存。仅主动复制链接时把课表编码到网址片段，不包含输入的分数。CSV 和打印内容可包含条件检查结果。
-- 字体与图标为本地 Inter 和 Lucide 子集，授权文件位于 `assets/`。
+- `data/` 为静态目录、学位要求与 20 套可编辑的示例。各校提取脚本在 `scripts/`，输入为公开目录或本地保存的手册记录，原始页面不随站点发布。
+- `engine.js`、`schedule.js`、`degree.js` 和 `eligibility.js` 负责学期、学分、课程组与成绩检查。`catalogue.js` 负责整合数据。
+- 方案和成绩保存在当前浏览器。分享链接将方案编码在网址片段中，不包含输入的成绩。CSV 和打印内容可包含条件检查结果。
+- 字体与图标为本地 Inter 和 Lucide 子集，授权文件见 `assets/`。
 
-独立模拟工具。正式规则以各校公布的学位手册、当年课程时间表及学院答复为准。
+本项目是独立模拟工具。正式选课请以各校手册、当年课表及学院答复为准。

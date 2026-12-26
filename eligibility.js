@@ -10,13 +10,18 @@ export const fields = {
     ['MATH1081','MATH1081','COMP3821 要求至少 70 分'],
     ['COMP2521','COMP2521','COMP3821 和 COMP6131 要求至少 70 分'],
     ['COMP3231','COMP3231','COMP9242 要求至少 75 分'],
+    ['COMP3891','COMP3891','COMP9242 的另一条先修路径要求至少 75 分'],
     ['COMP6441','COMP6441','COMP6447 普通路径至少 75 分'],
     ['COMP6841','COMP6841','COMP6447 进阶路径至少 65 分']
   ],
   melb:[
+    ['programming','编程能力测试','COMP10002 未先修 COMP10001 或 COMP10003 时，须申报至少 75 分的替代测试成绩'],
+    ['MAST20006','MAST20006','用于 MAST30020 时须达 70 分'],
     ['specialist','VCE Specialist Mathematics 3/4','0–50 原始分。未修读可填 0，其他等效资格请留空。',50],
     ['MAST10005','MAST10005','进阶微积分二的衔接路径参考 80 分'],
-    ['MAST10006','MAST10006','部分二级进阶数学要求标准课至少 75 分'],
+    ['MAST10006','MAST10006','MAST20004 至少 60 分，部分进阶数学至少 75 分'],
+    ['MAST10021','MAST10021','用于 MAST20004 须达 60 分'],
+    ['PHYC10009','PHYC10009','用于 PHYC10004 须达 H2A（75 分）'],
     ['MAST10007','MAST10007','部分二级进阶数学要求标准课至少 75 分']
   ]
 }
@@ -35,24 +40,35 @@ export function checkMarks({id,marks={}},entries) {
     for(const [code,key,min] of [
       ['COMP4940','wam',65], ['COMP3431','wam',70],['COMP9491','wam',70],
       ['MATH1241','MATH1141',65],['COMP3821','MATH1081',70],['COMP3821','COMP2521',70],
-      ['COMP6131','COMP2521',70],['COMP9242','COMP3231',75],
+      ['COMP6131','COMP2521',70],['COMP9242','COMP3231',75],['COMP9242','COMP3891',75],
       ['COMP6447','COMP6441',75],['COMP6447','COMP6841',65]
     ]) {
+      const prior=other=>find(other)?.index<find(code)?.index
+      if(code==='COMP6131'&&prior('COMP6771'))continue
+      if(code==='COMP9242'&&['COMP3231','COMP3891'].some(c=>prior(c)&&!low(c,75)))continue
       if(low(key,min) && (key==='wam'||find(key)))warn(code,key,key.toUpperCase()+' 需至少 '+min+' 分')
     }
   }
   if(id==='melb') {
+    const algo=find('COMP10002')
+    if(algo&& !['COMP10001','COMP10003'].some(c=>find(c)?.index<algo.index) && !(marks.programming>=75)){
+      warn('COMP10002','programming','需提前完成 COMP10001 或 COMP10003，或在成绩假设中填入达到 75 分的编程能力测试成绩。')
+    }
     const bridge=find('MAST10005')
-    if(marks.specialist>=29 && bridge)warn('MAST10005','specialist','Specialist 达 29 分，可直接修标准数学，请更换微积分一或向学校核实资格。')
+    if(marks.specialist>29 && bridge)warn('MAST10005','specialist','Specialist 超过 29 分，可直接修标准数学，请更换微积分一或向学校核实资格。')
     if(low('specialist',29) && !bridge) {
       for(const code of ['MAST10006','MAST10007'])warn(code,'specialist','当前数学起点需先修 MAST10005。')
     }
     if(low('specialist',36)) {
       for(const code of ['MAST10021','MAST10022']) {
-        if(!bridge || (code==='MAST10021' && low('MAST10005',80)))warn(code,'specialist','进阶数学需 Specialist 至少 36 分或符合大学数学替代路径。')
+        const advanced=code==='MAST10021'?['MAST10007','MAST10022']:['MAST10006','MAST10021']
+        const prior=c=>find(c)&&find(code)&&find(c).index<find(code).index
+        const alternate=(prior(advanced[0])&&!low(advanced[0],75))||prior(advanced[1])||
+          (prior('MAST10005')&&!low('MAST10005',80))
+        if(!alternate)warn(code,'specialist','进阶数学需 Specialist 至少 36 分或符合大学数学替代路径。')
       }
     }
-    for(const code of ['MAST20004','MAST20032','MAST20033']){
+    for(const code of ['MAST20032','MAST20033']){
       for(const key of ['MAST10006','MAST10007']){
         if(find(key)&&low(key,75))warn(code,key,'按标准数学路径，'+key+' 需至少 75 分。')
       }

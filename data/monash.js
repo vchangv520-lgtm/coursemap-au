@@ -280,8 +280,8 @@ const tracks = [
 ]
 
 const sum = rows => rows.reduce((cp, item) => cp + item.course.credit, 0)
-const level = ({code}) => Number(code[3])
-function validate({track, entries}) {
+const level = ({code,course}) => course.level || Number(code[3])
+function validate({track,entries,full=sum(entries)===192}) {
   const issues = []
   if (sum(entries.filter(e => level(e) === 1)) > 60) issues.push('一级课程合计不得超过 60 cp')
   for (const {index, code, course, year, term} of entries) {
@@ -289,7 +289,7 @@ function validate({track, entries}) {
     if (course.restricted) issues.push(code + ' · ' + course.note)
     if (code === 'FIT3229' && term !== 'S1') issues.push('学院换课表预告 FIT3229 自 2028 年起在 S1 开设')
     if (course.future && year === 2027) issues.push(code + ' 在 2027 年不开设')
-    if (Number(code[3]) >= 4 && year < 2030) issues.push(code + ' 在本方案中须进入第四年荣誉阶段后修读')
+    if (course.level>=4 && courses[code] && year<2030 && code.startsWith('FIT')) issues.push(code + ' 在本方案中须进入第四年荣誉阶段后修读')
     if (code === 'FIT2119' && sum(before.filter(e => e.code.startsWith('FIT'))) < 36) {
       issues.push('FIT2119 之前须修满 36 cp 的 FIT 课程')
     }
@@ -308,7 +308,7 @@ function validate({track, entries}) {
     }
   }
   // Missing slots are a draft, so graduation minima apply only to a full plan.
-  if (entries.length === track.plan.flat(2).length) {
+  if (full) {
     if (sum(entries.filter(e => level(e) === 3)) < 36) issues.push('三级课程至少须有 36 cp')
     if (sum(entries.filter(e => level(e) >= 4)) < 36) issues.push('四级及以上课程至少须有 36 cp')
   }
@@ -328,7 +328,7 @@ export default {
   rules: [
     'Clayton 四年制。C3002 固定学习人工智能算法与模型，无须另选 specialisation。按已满足 MAT1003 的高中数学条件排课。全程须维持至少 70% 的平均成绩，未达标须转入普通人工智能学士。',
     '基础 36、专业 60、实践 30、研究 18、自由选修 48，共 192 cp。一级最多 60 cp，三级至少 36 cp，四级及以上至少 36 cp。专业选修五选一，当前方案可选 FIT4047 或 FIT5240，其他三门有额外先修或准入限制。',
-    '可用自由选修加修主修，也可单选课程。示例提供计算机科学、数据科学两个主修，各 48 cp，其中最多两门与学位核心共享，学分只计一次。主修一级最多 12 cp、三级至少 18 cp。',
+    '可用自由选修加修主修，也可单选课程。默认提供计算机科学、数据科学的预排示例。其他主辅修可按目录自选。IT 主修最多与核心共享两门，学分只计一次。各学院要求另见具体方向。',
     '2027 Handbook 与早期路线图有差异。实践管理按手册用 FIT2120，另以自由选修预留 FIT2119。第四年按手册排 FIT4045、FIT4046、FIT4048、FIT4049 及 FIT5125。后续开课时间和考核方式须逐年核实。',
     'FIT3191 和 FIT3192 仍要求已停开的 FIT2004。此处先排 MAT1830 和 FIT3234，参考学院对 BCS 和 BSE 的替换说明，须向学院确认 C3002 能否同样替代。',
     'IBL 仅限获录取者，用 FIT3045 替代 FIT2120、FIT3208 和 FIT3209。实习前安排零学分研讨会与入职培训，培训列于二年级 S2 末，实际按专用教学期执行。四年完成须获批超修一门或另修暑期课，示例按超修排课。',

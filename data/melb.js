@@ -24,7 +24,7 @@ const algNote = '此方案须先取得 25 分 MAST 学分。其他等效或豁�
 
 add('SCIE10005',"Today's Science, Tomorrow's World",'当代科学与未来',12,'用气候等跨学科问题练习区分证据、观点和不确定性。小组讨论研究结论如何产生，并向非专业读者解释科学问题。',{note:'首学期必修，按通过与否评定。'})
 add('COMP10001','Foundations of Computing','编程基础',12,'用 Python 把问题拆成可测试的小步骤。练习函数、循环、列表和字典，编写能读取、整理和分析数据的小程序。')
-add('COMP10002','Foundations of Algorithms','算法基础',12,'用 C 实现查找、排序和常用数据结构。通过指针和内存管理理解程序运行的成本，比较不同算法处理大输入时的表现。',{pre:['COMP10001'],note:'模型采用常规入门路径，未计入编程能力测试或其他替代资格。'})
+add('COMP10002','Foundations of Algorithms','算法基础',12,'用 C 实现查找、排序和常用数据结构。通过指针和内存管理理解程序运行的成本，比较不同算法处理大输入时的表现。',{pre:['COMP10001'],note:'可先修 COMP10001 或 COMP10003，或在「成绩假设」中填写编程能力测试成绩。'})
 add('MAST10005','Calculus 1','微积分一',12,'从函数与图像出发，练习求导、积分及其几何意义。引入向量与复数，为后续微积分和线性代数准备工具。',{note:'默认具备 VCE Mathematical Methods 3/4 至少 25 分或同等资格。若已有 Specialist Mathematics 29 分或以上，请先核对适用的数学起点。'})
 add('MAST10006','Calculus 2','微积分二',12,'研究级数、微分方程和二元函数。练习用导数、近似与积分分析随时间和空间变化的量。',{note:directMath})
 add('MAST10007','Linear Algebra','线性代数',12,'用矩阵和消元法处理线性方程组，研究向量空间、基和线性变换。通过特征值、特征向量解释变换的结构。',{note:directMath})
@@ -42,12 +42,12 @@ add('PHYC10003','Physics 1','物理一',12,'用微积分分析力和运动，并
 add('PHYC10004','Physics 2: Physical Science & Technology','物理二 · 工程与科技',2,'研究流体、电磁场和现代物理现象。通过实验和定量模型理解器件及工程系统的物理基础。',{pre:[['PHYC10003','PHYC10009']]})
 
 add('COMP20003','Algorithms and Data Structures','算法与数据结构',2,'使用数据结构解决查找、排序和图问题。比较不同实现的时间与空间代价，通过实验解释算法在真实数据上的表现。',{pre:[['COMP10002','COMP20005']],note:algNote})
-add('COMP20007','Design of Algorithms','算法设计',1,'从图算法、贪心策略到动态规划，练习根据问题结构设计解法。用正确性论证和渐近分析比较不同方案。',{pre:['COMP10002'],note:algNote})
+add('COMP20007','Design of Algorithms','算法设计',1,'从图算法、贪心策略到动态规划，练习根据问题结构设计解法。用正确性论证和渐近分析比较不同方案。',{pre:['COMP10002'],note:'需取得 25 分大学数学学分，或修完 ECON10005 并取得 12.5 分大学数学学分。'})
 add('COMP20005','Intro. to Numerical Computation in C','C 语言数值计算',12,'学习 C 语言控制结构、数组和函数，编程求解科学与工程中的数值问题。通过测试检查精度与程序可靠性。',{co:[['MAST10005',...calc],linear]})
 add('COMP20008','Elements of Data Processing','数据处理基础',12,'从多个来源取得原始数据并处理缺失、噪声及格式冲突。通过查询、汇总和可视化发现数据规律，判断分析是否可靠。',{pre:[['COMP10001','COMP10002']]})
 add('INFO20003','Database Systems','数据库系统',12,'将业务需求转化为关系数据库结构，练习建模、规范化和 SQL 查询。理解索引、事务与数据一致性之间的关系。',{pre:[programming]})
 add('SWEN20003','Object Oriented Software Development','面向对象软件开发',12,'用对象、类和接口组织较复杂的程序。练习继承、组合和多态，通过设计与实现检验代码的可维护性。',{pre:[['COMP10002','COMP20005']]})
-add('MAST20004','Probability 1: Advanced','进阶概率论',12,'用条件概率、随机变量和联合分布构造数学模型。深入学习期望、生成函数以及马尔可夫链等随机过程。',{pre:maths,note:advanced})
+add('MAST20004','Probability 1: Advanced','进阶概率论',12,'用条件概率、随机变量和联合分布构造数学模型。深入学习期望、生成函数以及马尔可夫链等随机过程。',{pre:maths,note:'以 MAST10006、MAST10021 或 MAST10019 作为先修时须取得至少 60 分。'})
 add('MAST20006','Probability 1','概率论',12,'从条件概率到常用分布与抽样，理解统计推断背后的随机性。练习计算随机变量的函数、期望和方差。',{pre:maths,note:'采用学院 2027 指南的课程名称。该课也曾称 Probability for Statistics。'})
 add('MAST20005','Statistics','统计学',2,'从样本推断总体特征，练习参数估计、区间估计与假设检验。使用统计软件拟合模型，并解释结论的适用范围。',{pre:[probability]})
 add('MAST20009','Vector Calculus','向量微积分',12,'研究多元函数、向量场以及曲线和曲面积分。把局部变化和整体通量联系起来，解决物理与几何中的问题。',{pre:maths})
@@ -112,7 +112,7 @@ add('MUSI20206','The Business of Music','音乐产业',12,'研究音乐产业中
 
 for (const [a,b] of [
   calc, linear, vector, real, probability, algorithm,
-  ['COMP10002','COMP20005'], ['MAST20029','MAST20009'], ['MAST20029','MAST20030'],
+  ['COMP10002','COMP20005'],
   ['ELEN30009','ELEN30014'], ['ELEN30012','MCEN30020'],
   ...algorithm.map(code => [code,'ENGR30004'])
 ]) {
@@ -264,16 +264,17 @@ for (const electrical of [true,false]) {
 
 const breadth = new Set([...breadth1,...breadth2])
 const area = code => code.startsWith('ATOC') ? 'ERTH' : code.slice(0,4)
-const points = (arr, filter) => arr.filter(filter).length * 12.5
+const points = (arr, filter) => arr.filter(filter).reduce((n,e)=>n+e.course.credit,0)
 const level = n => entry => entry.course.level === n
 const isBreadth = entry => breadth.has(entry.code)
 function validate({entries}) {
   const issues = new Set()
+  if (!entries.some(e=>e.course.pools)) {
   const b = entries.filter(isBreadth)
   const firstScience = entries.filter(e => level(1)(e) && !isBreadth(e) && e.code !== 'SCIE10005')
   const areas = new Set(firstScience.map(e => area(e.code)))
   if (b.length>5) issues.add('广度课最多 62.5 分。')
-  if (points(b,level(1))>25) issues.add('Level 1 广度课最多 25 分，请改选较高等级的广度课。')
+  if (points(b,level(1))>37.5) issues.add('Level 1 广度课最多 37.5 分，请改选较高等级的广度课。')
   for (const key of areas) {
     if (points(firstScience,e=>area(e.code)===key)>37.5) issues.add('同一理科领域的 Level 1 课程最多 37.5 分。')
   }
@@ -281,6 +282,7 @@ function validate({entries}) {
     if (areas.size<2 || firstScience.length<5) issues.add('首年理科课程须覆盖至少两个领域，方案保留至少 62.5 分 Level 1 理科课。')
     if (b.length<4) issues.add('广度课至少 50 分。')
     if (points(entries,e=>level(3)(e)&&!isBreadth(e))<75) issues.add('该模板保留至少 75 分 Level 3 理科课。')
+  }
   }
   const bridge = entries.find(e=>e.code==='MAST10005')
   for (const e of entries) {
@@ -291,10 +293,10 @@ function validate({entries}) {
     }
     if (level(2)(e) && points(prev,level(1))<50) issues.add(e.code+' 前须完成至少 50 分 Level 1 课程。')
     if (level(3)(e) && points(prev,level(2))<50) issues.add(e.code+' 前请先完成 50 分 Level 2 课程。')
-    if (algorithm.includes(e.code) && points(prev,x=>x.code.startsWith('MAST'))<25) {
+    if (algorithm.includes(e.code) && !e.course.pathway && points(prev,x=>x.code.startsWith('MAST'))<25) {
       issues.add(e.code+' 前须取得 25 分数学学分。')
     }
-    if (e.code==='MAST30021' || (e.code==='MAST30011' && !prev.some(x=>algorithm.includes(x.code)))) {
+    if (!e.course.pathway && (e.code==='MAST30021' || (e.code==='MAST30011' && !prev.some(x=>algorithm.includes(x.code))))) {
       if (points(prev,x=>x.code.startsWith('MAST2'))<25) issues.add(e.code+' 的先修路径需要 25 分 Level 2 数学课。')
     }
   }
@@ -312,15 +314,15 @@ export default {
     {label:'人工智能专项',url:hb+'components/b-sci-spec-1/print'},
     {label:'高级计算专项',url:hb+'components/b-sci-spec-2/print'},
     {label:'学校 My Course Planner',url:'https://course-planner.unimelb.edu.au/'},
-    {label:'2027 课程索引（非官方）',url:'https://pickmysubjects.github.io/majors/'},
+
   ],
   rules:[
-    'Parkville 三年制本科共 300 分，按每学期 4 门课、每门 12.5 分模拟。首学期修 SCIE10005。本科不含荣誉年。',
-    '选择一个主修。此处覆盖计算机、数据、数学及工程共 8 个主修。计算与软件系统可搭配人工智能或高级计算专项。专项与主修共用的课只计一次，认证资格须另行确认。',
-    '一年级理科课至少涉及两个领域，每个领域最多三门。广度课共 50–62.5 分，其中 Level 1 最多 25 分。自由选修位可以再选一门广度课。',
+    'Parkville 三年制 300 分，首学期须修 SCIE10005 并完成 Joining Melbourne Modules。本科不含荣誉年。',
+    '按 2027 手册，须完成一个主修，至多一个本科专项。理科至少 225 分，其中一级和二级各至少 62.5 分，三级至少 75 分。主修包括二级至少 25 分、三级至少 50 分。',
+    '一级课程总计至多 125 分。一级理科课覆盖至少两个领域，每个领域至多 37.5 分。广度课 50–62.5 分，其中一级上限按 2027 入学手册为 37.5 分。',
     '数学默认从 MAST10005 起步，适用于满足 Mathematical Methods 25 分或同等条件的学生。若已有 Specialist Mathematics 29 分或同等资格，可把该位置换成理科课。进阶数学、物理背景和成绩门槛须自行核对。',
     '进阶前按上一等级已修 50 分检查。若将算法课从 COMP20007 换到 COMP20003，可先暂时移除前者，把空位与第二学期的双学期开课科目互换，再选择后者。',
-    '2027 结构依据学校专业页和学院指南，开课期及部分先修关系辅以非官方索引。Handbook 部分页需人工验证，未能逐条核实。后两年沿用 2027 的学期作预排，正式选课请再查当年 Handbook。',
+    '2028 年起沿用 2027 年学期预排。选课前请核实年级进阶、审批、名额和当年开课情况。未能逐科核实的条件只用于草稿。',
   ],
   courses, tracks, validate,
 }

@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import base from '../data/unsw.js'
+import data from '../data/unsw-catalog.js'
+import {expand} from '../catalogue.js'
+import {preset,resolve,replace} from '../engine.js'
+
+const school = expand(base,data)
+const {counts,courses} = data
+
+test('3779 includes the 2027 undergraduate selector and only the named postgraduate exceptions', () => {
+  assert.equal(counts.captured, counts.undergraduate + counts.postgraduate)
+  assert.equal(Object.keys(courses).length, counts.captured)
+  assert.equal(Object.keys(school.courses).length, counts.captured)
+  assert.equal(counts.theoryAlt, 5)
+  assert.equal(counts.aiAlt, 8)
+  assert.ok(counts.gen <= counts.genSelector)
+  for (const [code,c] of Object.entries(courses)) {
+    const career = c.pools.includes('theoryAlt') ? 'postgraduate' : 'undergraduate'
+    assert.equal(c.url, 'https://www.handbook.unsw.edu.au/' + career + '/courses/2027/' + code)
+    assert.ok(c.name && c.desc && Number.isFinite(c.credit), code)
+    if (career === 'postgraduate') assert.ok(c.approval && c.review && !c.pools.includes('free'), code)
+    if (c.blocked) assert.deepEqual(c.pools, [], code)
+    if (c.pools.includes('gen')) {
+      assert.ok(!/^(MATH|DATA)/.test(code) && c.faculty !== 'Faculty of Engineering', code)
+      assert.ok(c.pools.includes('free'), code)
+    }
+    if (c.pools.includes('upper')) assert.ok(/^COMP[469]/.test(code) && c.pools.includes('comp'),code)
+    for(const dep of [...c.pre||[],...c.co||[]].flat()) assert.ok(dep in courses,code + ' requires ' + dep)
+  }
+})
+
+test('3779 template plans respect new prerequisites, pools and campus restrictions', () => {
+  for (const track of school.tracks) {
+    const p = preset(school,track)
+    const m = resolve(school,p)
+    assert.deepEqual(m.issues,[])
+    assert.equal(m.total,192)
+    assert.equal(m.missing,0)
+    assert.equal(m.entries.filter(o => o.year === 2027).length,8)
+  }
+  assert.ok(courses.COMP1337.blocked && courses.COMP3121.blocked)
+  assert.ok(courses.COMP3891.exclude.includes('COMP3231'))
+  assert.equal(courses.ENGG2600.credit,2)
+  assert.equal(courses.ENGG2600.repeatLimit,3)
+  assert.equal(courses.MATH3560.credit,3)
+  assert.ok(!courses.COMM1100.terms.includes('T1'))
+  assert.ok(courses.COMM1100.terms.includes('T2'))
+})
+
+test('MATHC2 counts the advanced subset once and checks earlier maths combinations', () => {
+  const ai = school.tracks.find(o => o.id === 'ai')
+  const p = preset(school,ai)
+  p.areas = ['MATHC2']
+  assert.ok(resolve(school,p).progress[0].short.length)
+  p.picks[p.picks.indexOf('MATH2801')] = 'MATH3161'
+  p.picks[p.picks.indexOf('COMP4141')] = 'MATH3041'
+  const m = resolve(school,p)
+  assert.deepEqual(m.issues,[])
+  assert.equal(m.progress[0].points,36)
+  assert.deepEqual(m.progress[0].short,[])
+  const broken = resolve(school,replace(p,p.picks.indexOf('MATH2501'),'MATH2121'))
+  assert.ok(broken.issues.some(x=>x.reason.includes('MATH3161')))
+})
+
+test('3779 approval and progress exceptions remain visible during edits', () => {
+  const fake = (code,index=2) => ({code,index,course:courses[code],type:'方向选修',year:2028})
+  const validate = entries => data.validate({entries,track:{id:'ai'},plan:{}})
+  assert.ok(validate([fake('PSYC2071'),fake('ELEC3114')]).length)
+  assert.deepEqual(validate([fake('PSYC2071')]),[])
+  assert.ok(validate([fake('COMM3614')]).length)
+  assert.deepEqual(validate([fake('INFS2822',1),fake('COMM3614')]),[])
+  assert.ok(validate([fake('COMP9301')]).length)
+})
+
+test('Cross-faculty alternatives, level minima and programme restrictions are independent', () => {
+  const make = (code,index=1) => ({code,index,course:courses[code],type:'自由选修',year:2029})
+  const validate = entries => data.validate({entries,track:{id:'cs'},plan:{}})
+  assert.ok(courses.COMM3500.blocked)
+  assert.ok(courses.COMM3030.blocked)
+  assert.ok(courses.ECON2206.pre.flat().includes('MATH1241'))
+  assert.deepEqual(courses.PSYC2061.pre,['PSYC1001','PSYC1011','PSYC1111'])
+  assert.deepEqual(courses.FINS2622.co,['FINS2618','FINS2624'])
+  assert.equal(courses.ARTS3039.min,48)
+  assert.ok(courses.ARTS3039.review.includes('English'))
+  assert.ok(validate([make('ARTS3039')]).length)
+  assert.deepEqual(validate([make('ARTS3039'),make('COMP1511',0),make('COMP2521',0)]),[])
+  assert.ok(courses.ARTS1451.languagePath.includes('ARTS1450'))
+  assert.ok(courses.ARTS1451.review)
+  assert.ok(validate([make('TABL2731'),make('COMM1100',0),make('ECON1101',1)]).length)
+  assert.deepEqual(validate([make('TABL2731'),make('COMM1100',0),make('ECON1101',0)]),[])
+  assert.deepEqual(validate([make('TABL2731'),make('TABL2710',0)]),[])
+})
