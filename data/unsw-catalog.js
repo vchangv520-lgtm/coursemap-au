@@ -148,8 +148,7 @@ function validate({entries,track,plan}) {
       ))>=rule.uoc
       if(!c.creditPaths.some(path=>path.every(complete)))issues.push(code+' 未满足学分条件。'+c.requirement)
     }
-    if (c.wam && Number.isFinite(marks.wam) && marks.wam < c.wam)
-      issues.push(code+' 要求 WAM 至少 '+c.wam+'。')
+    // Inclusive WAM thresholds are checked per course in eligibility.js.
     if (c.minimumExclusive && Number.isFinite(marks.wam) && marks.wam <= c.minimumExclusive)
       issues.push(code+' 要求 WAM 高于 '+c.minimumExclusive+'。')
     if (['COMP9301','COMP9302'].includes(code) && year !== 2030)

@@ -22,7 +22,7 @@ export const tabText = ['选课对比','课程库','学位要求']
 export const tabIcon = ['columns-3','library','graduation-cap']
 export const header = (view,saved) => `<div class="wrap bar">
   ${action('nav:0','<img src="./assets/mark.svg" alt="" width="35" height="35">CourseMap','brand')}
-  <nav>${tabText.map((label,i)=>action('nav:'+i,icon(tabIcon[i],17)+label,view===i?'active':'')).join('')}</nav>
+  <nav>${tabText.map((label,i)=>action('nav:'+i,icon(tabIcon[i],17)+label,view===i?'active':'')).join('')}<a class="route-entry" href="?compare=ai">${icon('git-branch',16)}AI 路线</a></nav>
   <div class="tools"><span class="save">${icon(saved?'cloud-check':'circle-alert',17)}${saved?'已保存到本地':'仅本次有效'}</span>
   ${ib('help','circle-help','如何使用')}
   ${action('export',icon('download',16)+'<span>导出方案</span>','btn white export','导出方案')}</div>

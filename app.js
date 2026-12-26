@@ -1,3 +1,5 @@
+import {aiPlans} from './ai-plans.js'
+import {routePage} from './ai-page.js'
 import schools from './catalogues.js'
 import {areaFit} from './degree.js'
 import {shifted,specialPeriods,timeCode,completedBefore} from './schedule.js'
@@ -11,13 +13,17 @@ import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,
 
 
 const catalog = Object.values(schools)
-const storageKey = 'coursemap:au:2027:v1'
+const params=new URLSearchParams(location.search)
+const routeMode=params.get('compare')==='ai'
+const matched=routeMode && params.get('mode')==='matched'
+const reading=routeMode && params.get('edit')!=='1'
+const storageKey = 'coursemap:au:2027:v1'+(routeMode?':ai:'+(matched?'matched':'engineering'):'')
 const maxPanels = 4
 const $ = q => document.querySelector(q)
 const dialog = $('#dialog')
 const main = $('#main')
 const undo = [], redo = []
-const create = () => catalog.map(s=>preset(s))
+const create = () => routeMode?aiPlans(schools,matched):catalog.map(s=>preset(s))
 const lookup = plan => resolve(schools[plan.id],plan)
 let plans = create(), year=0, lang='zh', view=0, models=[], saved=true
 let activeColumn=0
@@ -84,22 +90,37 @@ function update(p,plan,msg) {
 }
 function resetView() { window.scrollTo({top:0,behavior:'instant'}) }
 function render() {
-  save()
   models=plans.map(lookup)
+  if(reading) {
+    const page=routePage(models,matched)
+    document.title='AI 与计算机科学 · 四年选课对比 | CourseMap'
+    document.body.classList.add('route-reading')
+    $('#header').innerHTML=page.header
+    main.innerHTML=page.content
+    return
+  }
+  save()
   $('#header').innerHTML=header(view,saved)
+  if(matched && $('.route-entry'))$('.route-entry').href='?compare=ai&mode=matched'
   if(view===1) return renderLibrary()
   const adding=action('add',icon('plus',18)+'添加对比','btn primary','添加对比',plans.length>=maxPanels)
   const editing=`<div class="tools"><div class="history">${ib('undo','undo-2','撤销','','17',!undo.length)}${ib('redo','redo-2','重做','','17',!redo.length)}</div>${adding}</div>`
   activeColumn=Math.min(models.length-1,Math.max(0,activeColumn))
   const issues=models.reduce((n,m)=>n+m.issues.length,0)
   const flags=issues ? action('issues',icon('triangle-alert',16)+issues+' 项选课冲突 · 点击排查','notice warning flags'):''
-  const panelNav=models.length>1?`<div class="panels-nav">${models.map(({school:s},p)=>action('column:'+p,meta[s.id].name,'pill '+s.id+(p===activeColumn?' current':''),meta[s.id].name+' · '+models[p].track.zh)).join('')}</div>`:''
+  const shortName=m=>{
+    const repeated=models.filter(v=>v.school.id===m.school.id).length>1
+    if(m.school.id!=='unsw'||!repeated)return meta[m.school.id].name
+    return 'UNSW '+({ai:'AI',cs:'CS',theory:'理论',security:'安全'}[m.plan.track]||m.track.zh)
+  }
+  const panelNav=models.length>1?`<div class="panels-nav">${models.map(({school:s},p)=>action('column:'+p,shortName(models[p]),'pill '+s.id+(p===activeColumn?' current':''),meta[s.id].name+' · '+models[p].track.zh)).join('')}</div>`:''
   const panels = models.map((m,p)=>`<article class="panel ${m.school.id}">
     ${projectTop(m,p)}
     ${view===0 ? yearPanel(m,p,year,lang) : requirements(m,p)}
     </article>`).join('')
-  const focus = view===2 ? '学位要求' : '我的选课方案'
-  main.innerHTML = titleBar(focus,editing)+
+  const focus = view===2 ? '学位要求' : routeMode?'AI 路线副本':'我的选课方案'
+  const routeBar=routeMode?`<div class="route-copy"><a href="?compare=ai${matched?'&amp;mode=matched':''}">${icon('arrow-left',15)}返回路线对比</a><span>副本单独保存 · ${matched?'同样选满 AI':'AI 搭配工程课'}</span>${action('resetRoutes','重置副本','inspect')}</div>`:''
+  main.innerHTML = routeBar+titleBar(focus,editing)+
     (view===0 ? years(year,lang) : '<p class="guide">按当前方案对照学位结构、学分分布及进阶条件。不同学校使用各自的学分单位。</p>')+
     flags+panelNav+`<div class="rail count-${models.length} ${view===2?'rules-mode':''}" style="--n:${models.length}">${panels}</div>`+
     `<footer>${icon('info',16)}<div>2027 入学模拟草稿 · 预填示例课表，可点击课程调整。${models.some(m=>m.school.id==='unsw')?' UNSW 自 2028 年起采用双学期。':''} 成绩、审批及未来开课以校方为准。</div>${action('help','使用说明','inspect')}</footer>`
@@ -192,7 +213,7 @@ function detail(s,code,p=-1,id=-1) {
   const retired=s.id==='melb'&&c.blocked&&c.source==='listing'
   const original=retired?s.sources.find(src=>src.label==='2027 理科课程表')?.url||s.url:c.url
   const urls=link(original,retired?'查看校方停开记录':'打开官方 Handbook','btn primary')
-  const buttons=(e&&e.code===code?action('edit:'+p+':'+id,icon('square-pen',16)+'调整课程','btn white'):
+  const buttons=reading?urls:(e&&e.code===code?action('edit:'+p+':'+id,icon('square-pen',16)+'调整课程','btn white'):
     action('place:'+s.id+':'+code,icon('plus',16)+'选入方案','btn white','',!!c.blocked))+urls
   show('课程详情',`
     ${m?outline(m,e):'<div class="context">'+name+' · 2027 Handbook</div>'}
@@ -211,7 +232,7 @@ function detail(s,code,p=-1,id=-1) {
     ${s.id==='melb'&&c.provenance?'<p class="subtle">'+esc(typeof c.provenance==='string'?c.provenance:Object.values(c.provenance).join(' · '))+'</p>':''}
     ${s.id==='melb'?'<p class="subtle">课程名单来自墨大手册。部分译名、摘要及标注待核实的条件采用 '+link('https://github.com/pickmysubjects/pickmysubjects.github.io','PickMySubjects')+' 2027 索引改编，'+link('https://creativecommons.org/licenses/by-nc-sa/4.0/','CC BY-NC-SA 4.0')+'。请点击原校链接确认。</p>':''}
     ${next.length?'<h4>本方案中的后续课程</h4><div class="next">'+next.map(o=>action('info:'+p+':'+o.id,o.code+' · '+stamp(o),'tag')).join('')+'</div>':''}
-    ${models.length>1 && topics.some(t=>t.has(code))?'<div class="next">'+topics.map((t,k)=>t.has(code)?action('compare:'+k,icon('arrow-left-right',15)+'对标其他方案 · '+t.label,'inspect'):'').join('')+'</div>':''}
+    ${!reading && models.length>1 && topics.some(t=>t.has(code))?'<div class="next">'+topics.map((t,k)=>t.has(code)?action('compare:'+k,icon('arrow-left-right',15)+'对标其他方案 · '+t.label,'inspect'):'').join('')+'</div>':''}
     <h4>开课参考</h4><p>${times?'2027 · '+esc(times)+'。':'实际开课学期以校方时间表为准。'} ${future}</p>
     <div class="official">${link(original,original)}</div>`,{buttons})
 }
@@ -587,7 +608,7 @@ function csv() {
     const c=e.course
     lines.push([i+1,meta[s.id].name,s.code,s.name,t.zh,e.year-entryYear+1,e.year,e.term,e.type,e.code||'待选',c?.zh,c?.name,c?.credit??0,s.unit,req(c?.pre),req(c?.co),c?.min,c?.url,[c?.note,c?.review,c?.approval,e.year>2027?'未来学期开课待核实':''].filter(Boolean).join(' / '),issues.filter(p=>p.id===e.id || p.id===-1).map(p=>p.reason).join(' / '),c?.requirement,c?.source])
   }))
-  downloadTable(lines,'CourseMap-2027.csv')
+  downloadTable(lines,routeMode?'CourseMap-AI-'+(matched?'matched':'engineering')+'-2027.csv':'CourseMap-2027.csv')
 }
 function exportCatalogue(){
   const lines=[['项目','代码','课程名称','中文参考名','学分','单位','候选类别','校区','2027 教学期','资料状态','限制与待核实事项','先修','同修','互斥','最低学分','附加要求','Handbook','改编数据许可']]
@@ -617,6 +638,10 @@ function downloadTable(lines,file){
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-act]')
   if(!btn||btn.disabled)return
+  if(btn.tagName==='A'){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+    e.preventDefault()
+  }
   const [cmd,x,y,z]=btn.dataset.act.split(':')
   const p=Number(x), id=Number(y)
   const m=models[p], slot=m&&findEntry(m,id)
@@ -632,6 +657,7 @@ document.addEventListener('click',e=>{
       return
     }
     case 'help':return help()
+    case 'resetRoutes':return confirmAction('重置这一组 AI 路线副本？','<p>将恢复这三条路线的示例课表。三校主页与另一组 AI 选修副本不受影响。</p>','确认重置',()=>push(create(),'已恢复路线副本'))
     case 'jump':
     case 'year':close();view=0;year=p;render();return resetView()
     case 'lang':lang=x;return render()
@@ -710,9 +736,9 @@ document.addEventListener('click',e=>{
     case 'print':close();window.print();return
   }
 })
-window.addEventListener('beforeprint',()=>$('#printout').innerHTML=printable(models))
+window.addEventListener('beforeprint',()=>{if(!reading)$('#printout').innerHTML=printable(models)})
 window.addEventListener('afterprint',()=>$('#printout').replaceChildren())
-window.addEventListener('hashchange',importPlan)
+if(!reading)window.addEventListener('hashchange',importPlan)
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&view!==1&&!dialog.open) {
     e.preventDefault()
@@ -729,7 +755,23 @@ function openLinkedDirectory(){
   if(['open','review','notOffered','blocked','unverified','official'].includes(state))criteria.state=state
   view=1
 }
-load()
-openLinkedDirectory()
+if(!reading){
+  load()
+  openLinkedDirectory()
+}
 render()
-importPlan()
+if(!reading)importPlan()
+else {
+  const links=[...document.querySelectorAll('.route-jump a')]
+  const markPosition=()=>{
+    let current=0
+    const atEnd=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2
+    links.forEach((a,i)=>{
+      if(atEnd || $(a.hash).getBoundingClientRect().top<104)current=i
+    })
+    links.forEach((a,i)=>i===current?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+  }
+  window.addEventListener('scroll',markPosition,{passive:true})
+  window.addEventListener('resize',markPosition)
+  markPosition()
+}

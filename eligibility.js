@@ -50,8 +50,14 @@ export function checkMarks({id,marks={}},entries) {
   if(id==='monash' && low('wam',70))warn('','wam','C3002 荣誉路径须维持至少 70% 的平均成绩。')
   if(id==='unsw') {
     if(low('wam',65))warn('','wam','3779 继续修读须维持 WAM 至少 65。')
+    // Keep one actionable, course-specific warning when the handbook and
+    // the built-in plan both carry the same minimum WAM.
+    const baseWam={COMP4940:65,COMP3431:70,COMP9491:70}
+    for(const {code,course} of entries){
+      const min=course?.wam??baseWam[code]
+      if(min && low('wam',min))warn(code,'wam','WAM 需至少 '+min+' 分')
+    }
     for(const [code,key,min] of [
-      ['COMP4940','wam',65], ['COMP3431','wam',70],['COMP9491','wam',70],
       ['MATH1241','MATH1141',65],['COMP3821','MATH1081',70],['COMP3821','COMP2521',70],
       ['COMP6131','COMP2521',70],['COMP9242','COMP3231',75],['COMP9242','COMP3891',75],
       ['COMP6447','COMP6441',75],['COMP6447','COMP6841',65]
