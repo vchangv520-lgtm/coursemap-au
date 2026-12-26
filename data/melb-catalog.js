@@ -1,3 +1,4 @@
+import {completedBefore} from '../schedule.js'
 import catalogue from './melb-data.js'
 
 // A missing externally assessed qualification stays in review. It never counts
@@ -70,7 +71,7 @@ function validate({entries,areas=[],plan={}}) {
     const rules = course.pathway || []
     const co = course.concurrentPathway || []
     if (!rules.length && !co.length && !course.notAfter && !course.notBefore && !course.notWith && !course.coSemester) continue
-    const before = entries.filter(e=>e.index<index)
+    const before = entries.filter(e=>completedBefore(e,index))
     const including = entries.filter(e=>e.index<=index && e.code!==code)
     for (const restricted of course.notAfter || []) {
       if (before.some(e=>e.code===restricted)) issues.push(code+' 不可安排在 '+restricted+' 之后。')

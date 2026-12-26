@@ -1,7 +1,7 @@
 import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js'
 import {kindNames,poolNames,courseStatus} from './catalogue.js'
-import {allocate} from './degree.js'
-import {replace,blockReason,choices,formatTerm} from './engine.js'
+import {allocate,areaFit} from './degree.js'
+import {replace,blockReason,choices,formatTerm,resolve} from './engine.js'
 import {possible,shifted,specialPeriods,timeCode} from './schedule.js'
 
 const $=q=>document.querySelector(q)
@@ -12,6 +12,8 @@ export const select=(id,title,options)=>`<select id="${id}" aria-label="${esc(ti
 const only=(list,include)=>list.filter(([id])=>include.has(id))
 const poolsFor=entries=>only(Object.entries(poolNames),new Set(entries.flatMap(([,c])=>c.pools)))
 const facultyFor=entries=>[...new Set(entries.map(([,c])=>c.faculty).filter(Boolean))].sort().map(v=>[v,v])
+export const sourceLabel=(s,c)=>s.id!=='melb'||c.source==='handbook'?'已读取单科页':c.source==='listing'?'仅目录记录':'单科条件待原校核对'
+export const actualPeriods=(s,c)=>(c.terms||[]).filter(t=>s.id!=='unsw'||!['S1','S2'].includes(t))
 const keyLevel=c=>c.level===0?'other':Math.min(4,c.level)+''
 const levels=[['1','Level 1'],['2','Level 2'],['3','Level 3'],['4','Level 4+'],['other','其他级别']]
 export const searchable=schools=>schools.flatMap(s=>Object.entries(s.courses).map(([code,c])=>[code,c,s]))
@@ -19,23 +21,24 @@ export const libraryFilters=list=>`<div class="filters library-filters">${field(
   ${select('schoolFilter','三所大学',Object.entries(meta).map(([id,m])=>[id,m.name]))}
   ${select('poolFilter','全部类别',poolsFor(list))}
   ${select('levelFilter','全部级别',levels)}
-  ${select('stateFilter','全部记录',[['open','有候选位置'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
+  ${select('stateFilter','全部记录',[['open','有候选位置'],['official','已读取单科页'],['unverified','未核对单科页'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
   </div>`
 export function renderResults(list,criteria,reset=true) {
   const {query,school,pool,level,state}=criteria
   const filtered=list.filter(([code,c,s])=>
     (!school||s.id===school)&&(!pool||c.pools.includes(pool))&&(!level||level===keyLevel(c))&&
-    (!state||(state==='notOffered'?c.no2027||c.notOffered2027:state==='review'?!c.blocked&&c.review:state==='blocked'?c.blocked:!c.blocked&&c.pools.length))&&matches(code,c,query))
+    (!state||(state==='official'?sourceLabel(s,c)==='已读取单科页':state==='unverified'?sourceLabel(s,c)!=='已读取单科页':state==='notOffered'?c.no2027||c.notOffered2027:state==='review'?!c.blocked&&c.review:state==='blocked'?c.blocked:!c.blocked&&c.pools.length))&&matches(code,c,query))
+  criteria.rows=filtered
   if(reset)criteria.limit=48
   $('#count').textContent=filtered.length.toLocaleString()+' 条记录'
   const rows=filtered.slice(0,criteria.limit).map(([code,c,s])=>{
     const info=meta[s.id]
     const status=c.blocked?'仅供查阅':c.no2027||c.notOffered2027?'2027 未开课':c.review?'需核实':''
     const labels=c.pools.map(key=>poolNames[key]).filter(Boolean)
-    return action('course:'+s.id+':'+code,`<div class="between"><span class="uni-label">${info.name}</span><span>${esc(status)} · ${c.credit??'–'} ${s.unit}</span></div>
+    return action('course:'+s.id+':'+code,`<div class="between"><span class="uni-label">${info.name}</span><span>${status?esc(status)+' · ':''}${c.credit??'–'} ${s.unit}</span></div>
         <div class="between"><b>${esc(code)} &nbsp; ${esc(itemName(c))}</b>${icon('info',17)}</div>
         <small>${esc(c.name!==itemName(c)?c.name:[c.faculty||c.area,labels.join(' / ')].filter(Boolean).join(' · ')||c.campus||'课程详情')}</small>
-        <span class="lib-meta">${esc([...(c.terms||[])].join(' · '))||'请核实开课期'}</span>`,'lib-card '+s.id)
+        <span class="lib-meta">${s.id==='melb'?sourceLabel(s,c)+' · ':''}${esc(actualPeriods(s,c).join(' · '))||'2027 未列开课期'}</span>`,'lib-card '+s.id)
   })
   $('#results').innerHTML=rows.join('')||'<p class="nores">没有匹配结果，试试更短的关键词或取消筛选。</p>'
   $('#more').innerHTML=filtered.length>criteria.limit?action('libmore','继续显示 · 剩余 '+(filtered.length-criteria.limit)+' 门','btn white'):''
@@ -46,9 +49,11 @@ export function coverage(s) {
   const categories=Object.entries(poolNames).map(([k,label])=>{
     const units=list.filter(c=>!c.blocked&&!c.unclassified&&c.pools.includes(k))
     if(!units.length)return ''
-    return `<div class="stat-line"><span>${label}</span><span>${units.length} 门 · ${units.filter(c=>c.review).length} 门待核实</span></div>`
+    const note=s.id==='melb'?'单科页 '+units.filter(c=>c.source==='handbook').length+' 门 · 2027 未开 '+units.filter(c=>c.no2027).length+' 门':units.filter(c=>c.review).length+' 门待核实'
+    return `<div class="stat-line"><span>${label}</span><span>${units.length} 门 · ${note}</span></div>`
   }).join('')
   return `<section class="scope"><h3>${meta[s.id].name} · ${list.length.toLocaleString()} 条记录</h3>${categories}
+    ${s.id==='melb'?'<p class="subtle">单科页条件已录入 '+s.source.stats.rules+' 门，另有 '+(s.source.stats.secondary||0)+' 门暂用外部索引，仅作草稿。已停开且无单科页的科目保留为查阅记录。</p>':''}
     <ul>${s.coverage.map(line=>'<li>'+esc(line)+'</li>').join('')}</ul>
     <div class="links">${link(s.url,'2027 Handbook')}${s.sources.map(src=>link(src.url,src.label)).join('')}</div></section>`
 }
@@ -64,6 +69,10 @@ export function degreeStats(m) {
 export function pendingText(m,e,code) {
   const c=m.school.courses[code]
   if(e.type==='方向选修'&&c.approval)return c.approval
+  if(!e.code&&m.missing===1&&m.progress.some(r=>r.short.length)){
+    const result=resolve(m.school,replace(m.plan,e.id,code))
+    if(result.progress.some(r=>r.short.length))return [c.review,'填入后仍有方向课组未满足，请到方向进度继续调整。'].filter(Boolean).join(' ')
+  }
   if(!/^[ST][123]$/.test(e.term))return [c.review,'特殊教学期须另核实起止日期、先修完成时间与学期负荷。'].filter(Boolean).join(' ')
   return courseStatus(c,m.school,e.year)|| (c.note && /批准|门槛|均分|成绩|至少.*分|同等|核实|确认|获准|WAM|资格|审批|许可|分级|豁免/.test(c.note)?c.note:'')
 }
@@ -77,7 +86,7 @@ export function chooseCourse(show,m,p,e,seed='') {
   const filters=poolsFor(list).filter(([key])=>e.slot.pools?.includes(key))
   const departments=facultyFor(list)
   const canFilter=list.length>5
-  const termFilter=[...new Set(list.flatMap(([,c])=>c.terms||[]))].sort().map(t=>[t,t])
+  const termFilter=[...new Set(list.flatMap(([,c])=>actualPeriods(s,c)))].sort().map(t=>[t,t])
   const count=30
   let q=seed,pool='',level='',state='',faculty='',offered='',cap=count
   function check(code) {
@@ -105,7 +114,7 @@ export function chooseCourse(show,m,p,e,seed='') {
       const status=selected?'当前课程':reason?reason:pending?'待核实 · 仅作草稿':'已录入规则未发现冲突'
       const label=selected?'ok':reason?'warn-text':pending?'amber-text':'ok'
       const name=esc(itemName(c))
-      const sub=[c.name!==itemName(c)?c.name:'',c.credit+' '+s.unit,c.terms?.filter(t=>s.id!=='unsw'||t.startsWith('T')).join(' / ')].filter(Boolean).join(' · ')
+      const sub=[c.name!==itemName(c)?c.name:'',c.credit+' '+s.unit,actualPeriods(s,c).join(' / ')].filter(Boolean).join(' · ')
       return `<div class="option ${selected?'selected':''}">${action('choose:'+p+':'+e.id+':'+code,`
         <span class="text"><b>${code} &nbsp; ${name}</b><small>${esc(sub)}</small><small class="${label}">${esc(status)}</small></span>
         ${icon(selected?'check':reason?'lock-keyhole':'plus',17)}`,'option-body','',selected||!!reason)}
@@ -163,8 +172,9 @@ export function optionalPeriods(m,p,e){
   const {school,plan,track}=m
   const other=specialPeriods(school,track)
   const relevant=new Set(choices(e.slot).flatMap(code=>school.courses[code]?.terms||[]))
+  if(school.id==='unsw'){relevant.add('SU');relevant.add('WI')}
   const times=[{...e.basePeriod,reset:true},...other.filter(t=>relevant.has(t.term))]
-  return '<h4>特殊教学期</h4><p class="subtle">移动本位置的学分额度，连同已拆分的课程。特殊教学期按大致先后排序，须复核实际日期。</p>'+
+  return '<h4>特殊教学期</h4><p class="subtle">移动本位置的学分额度，连同已拆分的课程。特殊教学期按大致先后排序，须复核实际日期。'+(school.id==='unsw'?'2028 年起暑冬学期各限 2 门及 12 UOC，开课表待确认。':'')+'</p>'+
     times.filter(t=>t.index!==e.index).map(t=>{
       const key=t.reset?'':timeCode(t.year,t.term)
       const why=blockReason(m,shifted(plan,e.root,key))
@@ -175,8 +185,10 @@ export function optionalPeriods(m,p,e){
 
 export function areaDetails(m,school,area,entries,other) {
   const report=m?.progress.find(r=>r.area.id===area.id)||allocate(area,entries)
+  const capacity=areaFit(school,m?.track,area)
   const summary=`<div class="context">${meta[school.id].name} · ${kindNames[area.kind]||'方向'} · ${esc(area.id)} · ${area.credit} ${school.unit}</div>
      <h3>${esc(area.zh||area.name)}</h3><p>${esc(area.zh?area.name:'')}</p>
+     ${capacity?banner('circle-alert',esc(capacity),'warning'):''}
      ${area.note?banner('info',esc(area.note)):''}
      ${area.review||area.blocked?banner('circle-alert',esc(area.blocked||area.review),'warning'):''}
      ${other?'<p>切换后会采用该方向的可编辑课表。以下按现有课程试算，正式计入情况需复核。</p>':''}

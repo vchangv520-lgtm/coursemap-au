@@ -25,6 +25,7 @@ function combine(code,old,record) {
     merged.terms=merged.terms.map(t=>({A1:'S1',A2:'S2'})[t]||t)
     merged.note='零学分在线安全课。S1 和 S2 分别按 A1 和 A2 教学期模拟，同修前请核对实际日期。'
   }
+  if(['FIT3045','FIT4048'].includes(code)&&old)merged.pre=old.pre
   if(record?.source==='handbook'&&old){
     for(const k of ['pre','co','min','exclude'])merged[k]=record[k]
   }
@@ -40,6 +41,14 @@ function combine(code,old,record) {
 }
 
 function adaptSlot(s,slot,track) {
+  if(s.id==='monash'&&slot.type==='主修选修'){
+    const major=track.id.endsWith('cs')?'CPSC-MAJ':'DASC-MAJ'
+    const additional=s.areaMap.get(major)?.groups.find(g=>g.label==='Additional units')
+    if(additional){
+      const options=[...new Set([slot.code,...additional.codes])].filter(code=>s.courses[code]&&!s.courses[code].blocked)
+      return {...slot,options,allowed:new Set(options)}
+    }
+  }
   let pools=[]
   if(s.id==='melb') {
     // Preset foundation and major choices remain as published in the template.

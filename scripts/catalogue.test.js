@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import schools from '../catalogues.js'
-import {choices, resolve, preset, blockReason, replace, periods} from '../engine.js'
-import {allocateAreas} from '../degree.js'
+import {choices, swap, resolve, preset, blockReason, replace, periods} from '../engine.js'
+import {allocateAreas,areaFit} from '../degree.js'
 import {shifted} from '../schedule.js'
 import {checkMarks} from '../eligibility.js'
 
@@ -142,4 +142,45 @@ test('Independent periods preserve sequencing and refuse pre-entry summer',()=>{
   assert.ok(m.slots.find(e=>e.id===1).index>1)
   assert.ok(m.slots.find(e=>e.id===1).index<2)
   assert.match(blockReason(m,replace(next,1,'SCIE10005')),/不适用/)
+})
+
+test('Data Science electives can change, and credit is preferentially allocated to the named elective slots',()=>{
+  const m=resolve(monash,preset(monash,monash.tracks.find(t=>t.id==='ds')))
+  const option=m.entries.find(e=>e.code==='ETC3550')
+  assert.ok(choices(option.slot).includes('ETF3231'))
+  assert.ok(m.progress[0].used.some(e=>e.code==='ETC3550'))
+  assert.ok(!m.warnings.some(w=>w.includes('重叠超过')))
+})
+test('UNSW mathematics credit uses free electives, and a partially filled minor can be repaired incrementally',()=>{
+  const original={...preset(unsw),areas:['MATHC2']}
+  const gap=original.picks.indexOf('MATH2801')
+  const p=replace(original,gap,null)
+  assert.equal(blockReason(resolve(unsw,p),replace(p,gap,'MATH3161')),'')
+  const a=replace(original,original.picks.indexOf('COMP9517'),'MATH3161')
+  const b=replace(a,a.picks.indexOf('COMP4141'),'MATH3041')
+  const m=resolve(unsw,b)
+  assert.equal(m.progress[0].points,30)
+  assert.match(errors(unsw,b),/未满足的课程组/)
+})
+
+test('Monash full-year credits cannot satisfy a semester 2 prerequisite, and IBL needs its seminar',()=>{
+  let p=preset(monash,monash.tracks[0],'empty')
+  for(const [code,id] of [['FIT1045',0],['FIT1047',1],['FIT1059',2],['BEH3001',7],['PSY2320',10]])
+    p=replace(p,id,code)
+  const model=resolve(monash,swap(shifted(p,7,'2027-FY'),4,10))
+  assert.ok(model.issues.some(i=>i.code==='PSY2320'&&i.reason.includes('24 cp')))
+  const ibl=preset(monash,monash.tracks.find(t=>t.id==='ibl'))
+  assert.match(errors(monash,replace(ibl,ibl.picks.indexOf('FIT2108'),null)),/FIT2108/)
+  assert.equal(areaFit(monash,monash.tracks[0],monash.areaMap.get('DASC-MAJ')),'')
+  assert.match(areaFit(monash,monash.tracks[0],monash.areaMap.get('AINT-MIN-3')),/无法凑足学分/)
+})
+test('2028 UNSW optional terms allow no more than two courses and 12 UOC',()=>{
+  for(const term of ['2028-WI','2028-SU']){
+    let p=preset(unsw)
+    for(const [from,to] of [['MATH2011','ARTS2281'],['MATH2501','BABS1112'],['MATH2801','BENV0014']]){
+      const id=p.picks.indexOf(from)
+      p=shifted(replace(p,id,to),id,term)
+    }
+    assert.match(errors(unsw,p),/最多 2 门且不超过 12 UOC/)
+  }
 })

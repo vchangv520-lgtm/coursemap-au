@@ -185,7 +185,7 @@ function validate({entries,track,plan}) {
     if (new Set(group.map(o => o.index)).size < group.length)
       issues.push(code+' 须分两期注册。')
     if (sum(entries) === 192 && group.length !== 2)
-      issues.push(code+' 未修满两期共 12 UOC。')
+      issues.push(code+' 未修满两期共 12 UOC，请先在另一个学期腾出同类课位，再分两期选入。')
   }
   const cap = track?.id === 'theory' ? 6 : 18
   if (sum(projects.filter(o => o.type === '计算选修')) > cap)

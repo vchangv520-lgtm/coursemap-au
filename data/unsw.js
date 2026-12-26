@@ -342,6 +342,7 @@ export default {
   total: 192, unit: 'UOC', url: handbook + 'programs/2027/3779',
   sources: [
     { label: '四方向过渡课表', url: 'https://www.unsw.edu.au/engineering/student-life/student-resources/progression-checksheets' },
+    { label: '暑冬学期负荷限制', url:'https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar/flex-semester' },
     { label: '2028 年校历转换', url:'https://www.unsw.edu.au/academic-calendar-transition/faqs' },
     { label: '学期转换与 myPlan', url: 'https://www.unsw.edu.au/student/managing-your-studies/resources/myplan' },
     { label: '2027 课程时间表', url: 'https://timetable.unsw.edu.au/2027/' },

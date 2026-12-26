@@ -449,3 +449,4 @@ dialog::backdrop{background:#20243763;backdrop-filter:blur(3px)}
 .dialog-body .pick-meta{font-size:12px;line-height:1.6;margin-bottom:6px}
 @container(max-width:372px){.path-links{padding:0 15px 11px}.path-links button{font-size:11.5px}}
 @media(max-width:650px){.library-filters select{min-width:calc(50% - 5px)}.compact-filters select{min-width:28%;max-width:50%}.area-tools select{min-width:76px;max-width:100px;padding:0 6px;font-size:13px}.pick-tools{top:-17px}.stat-line{font-size:12px}.path-links{padding:0 16px 12px}.dialog-body .group{padding:0 10px}}
+.lib-guide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.lib-guide .inspect{white-space:nowrap}

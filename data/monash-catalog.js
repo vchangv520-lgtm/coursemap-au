@@ -1,3 +1,4 @@
+import {completedBefore} from '../schedule.js'
 // Public Handbook records are generated locally by scripts/monash-build.py.
 import courses from './monash-units.js'
 import areas from './monash-areas.js'
@@ -84,17 +85,17 @@ function validate({entries, areas:selected=[], track}) {
     if (e.year===2027 && c.notOffered2027) issues.push(e.code+' 在 2027 年未列出开课安排。')
     if (e.year>2027 && c.final2027) issues.push(e.code+' 已公布 2027 年为最后开课年。')
     if (e.year>2027 && e.code==='FIT3031' && ['FIT1093','FIT2165'].some(code =>
-      !entries.some(o=>o.code===code && o.index<e.index))) {
+      !entries.some(o=>o.code===code && completedBefore(o,e.index)))) {
       issues.push('FIT3031 自 2028 年起须先修 FIT1093 和 FIT2165。')
     }
-    if (e.code==='MON2100' && points(entries.filter(o=>o.index===0 && o.index<e.index))<12) {
+    if (e.code==='MON2100' && points(entries.filter(o=>o.index===0 && completedBefore(o,e.index)))<12) {
       issues.push('MON2100 申请前须在入学首学期完成至少 12 cp。')
     }
     for (const tree of c.exGroups || []) {
       if (matches(tree,present)) issues.push(e.code+' 与计划中的课程组合互斥，请查看单科手册。')
     }
     for (const rule of c.thresholds || []) {
-      const done=entries.filter(o => o.index < e.index && countsTowards(o,rule))
+      const done=entries.filter(o => completedBefore(o,e.index) && countsTowards(o,rule))
       const label=rule.label||[rule.faculty||rule.prefix,rule.level?'Level '+rule.level:'',rule.cp+' cp'].filter(Boolean).join(' ')
       if (points(done)<rule.cp) issues.push(e.code+' 须先修满 '+label+'。')
     }

@@ -1,3 +1,4 @@
+import {completedBefore} from '../schedule.js'
 // Monash C3002, Clayton, 2027 S1. Future offerings are indicative.
 // English titles, credits and requisite facts come from each linked unit page.
 // Chinese summaries and example plans are independently written.
@@ -285,7 +286,7 @@ function validate({track,entries,full=sum(entries)===192}) {
   const issues = []
   if (sum(entries.filter(e => level(e) === 1)) > 60) issues.push('一级课程合计不得超过 60 cp')
   for (const {index, code, course, year, term} of entries) {
-    const before = entries.filter(e => e.index < index)
+    const before = entries.filter(e => completedBefore(e,index))
     if (course.restricted) issues.push(code + ' · ' + course.note)
     if (code === 'FIT3229' && term !== 'S1') issues.push('学院换课表预告 FIT3229 自 2028 年起在 S1 开设')
     if (course.future && year === 2027) issues.push(code + ' 在 2027 年不开设')
@@ -299,7 +300,7 @@ function validate({track,entries,full=sum(entries)===192}) {
     if (code === 'FIT3178' && sum(before.filter(e => /^FIT[23]/.test(e.code))) < 24) {
       issues.push('FIT3178 之前须修满 24 cp 的二、三级 FIT 课程')
     }
-    if (code === 'FIT3158' && sum(before.filter(e => /^(FIT|ETC|ECC|MGC|MKC)[23]/.test(e.code))) < 24) {
+    if (code === 'FIT3158' && !course.thresholds?.some(rule=>rule.selector==='FIT/BusEco') && sum(before.filter(e => /^(FIT|ETC|ECC|MGC|MKC)[23]/.test(e.code))) < 24) {
       issues.push('FIT3158 之前须修满 24 cp 的二、三级 FIT 或商经课程')
     }
     if (['FIT3201', 'FIT3202', 'FIT3045'].includes(code) &&

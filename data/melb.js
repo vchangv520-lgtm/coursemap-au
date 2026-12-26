@@ -1,3 +1,4 @@
+import {completedBefore} from '../schedule.js'
 // 2027 Parkville intake. Terms after 2027 project the current sequence.
 const hb = 'https://handbook.unimelb.edu.au/2027/'
 const catalogue = 'https://study.unimelb.edu.au/find/courses/'
@@ -286,7 +287,7 @@ function validate({entries}) {
   }
   const bridge = entries.find(e=>e.code==='MAST10005')
   for (const e of entries) {
-    const prev = entries.filter(other=>other.index<e.index)
+    const prev = entries.filter(other=>completedBefore(other,e.index))
     if (e.code==='SCIE10005' && e.index!==0) issues.add('SCIE10005 须放在入学首学期。')
     if (bridge && [...calc,...linear].includes(e.code) && bridge.index>=e.index) {
       issues.add('如选择微积分一衔接路径，请先通过 MAST10005 再修微积分二与线性代数。')

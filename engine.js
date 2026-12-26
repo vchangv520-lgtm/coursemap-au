@@ -1,6 +1,6 @@
 import {selectedAreas,titled,courseStatus} from './catalogue.js'
-import {schedule,pickValue} from './schedule.js'
-import {degreeCheck} from './degree.js'
+import {schedule,pickValue,completedBefore} from './schedule.js'
+import {degreeCheck,groupShortage} from './degree.js'
 import {checkMarks} from './eligibility.js'
 
 // Entry year never follows the device clock. A term index is local to one degree.
@@ -50,16 +50,16 @@ export function resolve(school, plan) {
   for (const e of entries) {
     const {id, code, course:c, term, index} = e
     const add = (key, reason) => issues.push({id, key:id + '/' + code + '/' + key, reason, code})
-    const before = entries.filter(other => other.index < index)
+    const before = entries.filter(other => completedBefore(other,index))
     if (c.no2027&&e.year===2027)add('no2027','2027 年不开设')
     if (c.blocked)add('blocked', c.blocked)
     if (entries.filter(o=>o.code===code).length>(c.repeatLimit||1)||entries.some(o=>o.code===code&&o.id!==id&&o.index===index)) add('dup', '同一门课不能重复计分')
-    if (c.terms?.length && !c.terms.includes(term) && !(school.id==='unsw' && e.year>2027 && ['S1','S2'].includes(term))) add('term',term + ' 不在已收录的开课学期内')
+    if (c.terms?.length && !c.terms.includes(term) && !(school.id==='unsw' && e.year>2027 && ['S1','S2','WI','SU'].includes(term))) add('term',term + ' 不在已收录的开课学期内')
     if (c.min && credits(before) < c.min) add('min','开课前需修满 ' + c.min + ' ' + school.unit + '，当前 ' + credits(before))
     for (const k of ['pre','co']) {
       for (const rule of c[k] || []) {
         const codes = group(rule)
-        const ok = entries.some(o => o.id!==id && codes.includes(o.code) && (k === 'pre' ? o.index < index : o.index <= index))
+        const ok = entries.some(o => o.id!==id && codes.includes(o.code) && (k === 'pre' ? completedBefore(o,index) : o.index <= index))
         if (!ok) add(k + codes.join(),(k === 'pre' ? '需提前修完 ' : '需先修或同修 ') + codes.join(' 或 '))
       }
     }
@@ -95,7 +95,16 @@ export function swap(plan, a, b) {
 // Empty slots are allowed while drafting, with outstanding requirements kept visible.
 export function newIssues(model, next) {
   const prev = new Set(model.issues.map(i => i.key))
-  return resolve(model.school, next).issues.filter(i => !prev.has(i.key))
+  const updated=resolve(model.school,next)
+  // A partly filled plan already owes these group credits. Allow an edit
+  // which reduces that debt, but keep the unresolved graduation check visible.
+  for(const old of model.progress){
+    if(!old.short.length)continue
+    const current=updated.progress.find(r=>r.area.id===old.area.id)
+    if(current && current.short.every(g=>g.points>=old.groups[g.i].points))
+      prev.add('global/'+groupShortage(old.area))
+  }
+  return updated.issues.filter(i => !prev.has(i.key))
 }
 
 export function blockReason(model, next) {

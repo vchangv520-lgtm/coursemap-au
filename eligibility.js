@@ -15,6 +15,7 @@ export const fields = {
     ['COMP6841','COMP6841','COMP6447 进阶路径至少 65 分']
   ],
   melb:[
+    ['wam','WAM','研究项目等课程可能要求最低加权平均分'],
     ['programming','编程能力测试','COMP10002 未先修 COMP10001 或 COMP10003 时，须申报至少 75 分的替代测试成绩'],
     ['MAST20006','MAST20006','用于 MAST30020 时须达 70 分'],
     ['specialist','VCE Specialist Mathematics 3/4','0–50 原始分。未修读可填 0，其他等效资格请留空。',50],

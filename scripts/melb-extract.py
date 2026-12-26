@@ -18,6 +18,9 @@ BREADTH = 'https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-S
 DIRECTORY = BASE + 'courses/b-sci/majors-minors-specialisations'
 YEAR_ONE = 'https://science.unimelb.edu.au/students/course-guide-bachelor-of-science/first-year-subject-sets'
 CODE = r'[A-Z]{4}\d{5}'
+SUBJECT_POINTS = {}
+SCIENCE_LEVEL_TWO = []
+CHEMISTRY_LEVEL_THREE = []
 # Faculty of Science subject sets. Two subjects are listed by two departments.
 # BIOL10009 also appears under Biology in the 2027 discipline-subject table.
 SETS = {
@@ -292,6 +295,45 @@ def join(op,children):
     if not out:return op=='all'
     return out[0] if len(out)==1 else {op:out}
 
+def contextual_rule(value):
+    """Fact-only translations for textual area, credit and approval clauses.
+
+    This is also used for unfinished entries in the reference index. A
+    successful conversion does not change the provenance of those entries.
+    """
+    v=' '.join(value.lower().split()).rstrip('.')
+    if re.fullmatch('(?:a )?minimum of 75 credit points of level 2 subjects,? at least 50 points of which are from subjects from a science degree',v) and SCIENCE_LEVEL_TWO:
+        return {'all':[{'points':75,'levels':[2]},{'points':50,'from':SCIENCE_LEVEL_TWO,'scope':'Level 2 理科'}]}
+    if v.startswith('a minimum of 12.5 credit points in level 1 biology') and 'approved by the subject coordinator' in v:
+        return {'all':[{'points':12.5,'levels':[1]},{'check':'一年级相关理科课程须获课程负责人认可'}]}
+    if 'level-1 quantitative science subject' in v or 'level 1 quantitative science subject' in v:
+        return {'all':[{'points':12.5,'levels':[1]},{'check':'其中须有一门定量理科，如化学、物理、数学或心理学'}]}
+    if re.fullmatch(r'chem10006 chemistry for biomedicine,? with the subject coordinator.s approval',v):
+        return {'all':['CHEM10006',{'check':'须获课程负责人批准'}]}
+    if re.fullmatch(r'(?:bachelor of science students: )?four of the level 3 chemistry subjects \(as defined in the chemistry major\)[.,;]? these can be taken at the same time',v) and CHEMISTRY_LEVEL_THREE:
+        return {'points':50,'from':CHEMISTRY_LEVEL_THREE,'same':True}
+    if re.fullmatch(r'completion of a minimum of 100 credit points of level 1 and/or level 2 subjects\.? including at least 50 points at 100-level from approved subjects in your home faculty',v):
+        return {'all':[{'points':100,'levels':[1,2]},{'points':50,'levels':[1]},
+                {'check':'一年级的 50 学分须经本学院认可'}]}
+    if v.startswith('completion of 200 credit points of study, inclusive of 50 credit points of level 2/level 3 geography, urban planning'):
+        return {'all':[{'points':200},{'points':50,'levels':[2,3]},
+                {'check':'二、三级课中的 50 学分须为地理、城市规划、亚洲研究或环境相关科目'}]}
+    if v.startswith('a minimum of 25 credit points of level 2 subjects with a social or natural science focus'):
+        return {'all':[{'points':25,'levels':[2]},{'check':'指定学位中的社会科学或自然科学科目'}]}
+    if v.startswith('a minimum of 50 credit points of level 1, 2 or 3 geography/anthropology/development studies/politics/planning/environments subjects'):
+        return {'all':[{'points':50,'levels':[1,2,3]},{'check':'限地理、人类学、发展研究、政治、规划或环境领域'}]}
+    if v.startswith('25 credit points of any other level 2 geography subjects, or equivalent at discretion of subject coordinator'):
+        return {'any':[{'points':25,'areas':['GEOG'],'levels':[2],'exceptCourses':['GEOG20002']},
+            {'check':'须经课程负责人认定替代资格'}]}
+    if v.startswith('a level 1 subject taught in french, arabic, chinese, german, hebrew, indonesian, italian, japanese, korean, russian or spanish'):
+        return {'all':[{'points':12.5,'levels':[1]},{'check':'须以法、阿、中、德、希伯来、印尼、意、日、韩、俄或西班牙语之一授课'}]}
+    if 'not available to students in the minor or as breadth' in v:
+        return {'check':'可能只对指定文科方向开放，不可作为广度课，须核对校方的限制'}
+    if v.startswith('completion of any two first-year arts subjects or permission of the convenor'):
+        return {'any':[{'all':[{'points':25,'levels':[1]},{'check':'须为两门一年级文科课'}]},{'check':'已获项目负责人批准'}]}
+    if re.fullmatch(r'(?:approval|permission) (?:of|from) (?:the )?subject co-?ordinator',v):
+        return {'check':'课程负责人许可'}
+
 def external_rule(x):
     # Only values, codes and types are retained, never names or freeform notes.
     if isinstance(x,str):
@@ -318,6 +360,8 @@ def external_rule(x):
     if 'permission'in x:return {'check':'申请或课程负责人许可'}
     if 'manual'in x:
         m=x['manual']
+        parsed=contextual_rule(m)
+        if parsed is not None:return parsed
         if re.search(r'^Admission.*(?:MC-|GC-|MC\d)',m,re.I) and 'B-SCI' not in m:return False
         if 'Veterinary Bioscience' in m:return {'check':'兽医生物科学方向录取资格'}
         if re.search('audition',m,re.I):return {'check':'试演资格'}
@@ -340,8 +384,9 @@ def rule_text(r):
         if 'levels'in r:where.append('Level '+ '/'.join(map(str,r['levels'])))
         if 'areas'in r:where.append('/'.join(r['areas']))
         if 'exceptCourses'in r:where.append('（不含'+'、'.join(r['exceptCourses'])+'）')
-        if 'from'in r:where.append('、'.join(r['from'])+' 中')
-        if 'points'in r:where.append('累计至少 '+str(r['points'])+' 学分')
+        if 'scope'in r:where.append(r['scope'])
+        elif 'from'in r:where.append('、'.join(r['from'])+' 中')
+        if 'points'in r:where.append('累计至少 '+format(r['points'],'g')+' 学分')
         else:where.append('平均分至少 '+str(r['average']))
         return ' '.join(where)+('（可同修）' if r.get('same') else '')
     return (r.get('course') or 'VCE '+r['high']+' 或同等资格')+(' ≥ '+str(r['mark']) if 'mark'in r else '')+('（可同修）' if r.get('same') else '')
@@ -415,13 +460,20 @@ def atomic_rule(seq):
             if len(course)==1:return dict(course=course[0],mark=int(mark[1]))
     if len(seq)!=1 or not isinstance(seq[0],str):return None
     val=seq[0].strip().rstrip('.')
+    contextual=contextual_rule(val)
+    if contextual is not None:return contextual
     if re.fullmatch(r'(?:A )?(?:study score|mark) of (?:at least )?\d+(?: or more)? in VCE [a-zA-Z ]+(?: 3/4)?,? or equivalent(?: approved by the Subject Coordinator)?',val,re.I):
         return dict(high=val.split('VCE ')[1].split(' 3/4')[0].split(' or equivalent')[0].strip(','),mark=int(re.search(r'\d+',val)[0]))
     if re.fullmatch('Achieving (?:at least )?75% in (?:a|the) programming competency test',val,re.I):
         return dict(check='编程能力测试至少 75%')
-    if re.fullmatch('VCE Units 3 and 4 [A-Za-z ]+ or equivalent',val):return dict(high=val[18:-14].strip())
+    school=re.fullmatch(r'VCE Units 3 and 4 ([A-Za-z ]+) or equivalent',val)
+    if school:return dict(high=school[1].strip())
+    credits=re.fullmatch(r'(?:completion of )?(?:a minimum of |at least )?(\d+(?:\.5)?) (?:credit )?points(?: of (?:study|subjects))?(?: of Level ([123])(?: (?:and/or|and|or) Level ([123]))? subjects)?',val,re.I)
+    if credits:
+        levels=[int(x) for x in credits.groups()[1:] if x]
+        return clean(dict(points=float(credits[1]),levels=levels))
     if val.startswith('Admission into'):
-        if re.search(r'\bB-SCI Bachelor of Science\b',val) and not re.search(r'\b(?:and|plus)\b',val,re.I):
+        if re.search(r'\bB-SCI Bachelor of Science\b',val) and not re.search(r'\b(?:and|plus|major|specialisation)\b',val,re.I):
             return True
         if re.search(r'\b(?:MC-|GC-|GD-|Master of )',val) and 'B-SCI' not in val:return False
     return None
@@ -429,23 +481,41 @@ def atomic_rule(seq):
 def official_rule(seq):
     if none_text(seq):return True
     if not seq:return None
-    if len(seq)>1 and all(isinstance(x,str) for x in seq) and seq[0].startswith('Admission into'):
+    if len(seq)==2 and isinstance(seq[0],str) and isinstance(seq[1],list):
+        points=re.fullmatch(r'(?:at least |a minimum of )?(\d+(?:\.5)?) (?:credit )?points (?:of subjects )?from(?: the following)?(?: subjects)?:?',seq[0],re.I)
+        if points:return {'points':float(points[1]),'from':seq[1]}
+        quota=re.fullmatch(r'(?:at least |a minimum of )?(two|three|four|five|six|\d+) of(?: the following)?(?: subjects)?:?',seq[0],re.I)
+        if quota:
+            raw=quota[1].lower()
+            number=int(raw) if raw.isnumeric() else ('zero','one','two','three','four','five','six').index(raw)
+            if number<1 or number>len(seq[1]):return None
+            # B-SCI science courses are standard 12.5 point units. Nonstandard
+            # multi-unit or external credits cannot be assumed equivalent.
+            if all(SUBJECT_POINTS.get(c)==12.5 for c in seq[1]):
+                return dict(points=12.5*number,**{'from':seq[1]})
+            return None
+    if len(seq)>1 and all(isinstance(x,str) for x in seq) and seq[0].startswith(('Admission into','Selection of')):
         val=' '.join(seq)
         if re.search(r'\b(?:MC-|GC-|GD-|Master of )',val) and 'B-SCI' not in val and not re.search(r'Bachelor|undergraduate',val,re.I) and 'OR' not in seq and 'AND' not in seq:return False
     if seq[0] in ('Students must complete the following subject:','Required subjects','Prerequisites','Students must meet one of the following prerequisite options:'):
         return official_rule(seq[1:])
-    if seq[0]=='Option 1':
-        idx=[i for i,v in enumerate(seq) if isinstance(v,str) and re.fullmatch('Option [1-9]',v)]
-        parts=[official_rule(seq[a+1:b]) for a,b in zip(idx,idx[1:]+[len(seq)])]
+    if seq[0] in ('Option 1','Pathway 1'):
+        idx=[i for i,v in enumerate(seq) if isinstance(v,str) and re.fullmatch('(?:Option|Pathway) [1-9]',v)]
+        parts=[]
+        for a,b in zip(idx,idx[1:]+[len(seq)]):
+            branch=seq[a+1:b]
+            if branch and branch[-1]=='OR':branch=branch[:-1]
+            parts.append(official_rule(branch))
         if parts and None not in parts:return join('any',parts)
         return None
     for i,v in enumerate(seq):
-        if i>0 and isinstance(v,str) and v.upper()=='OR' and len(seq)>i+1 and isinstance(seq[i+1],str) and seq[i+1].startswith('Admission into'):
+        if i>0 and isinstance(v,str) and v.upper()=='OR' and len(seq)>i+1 and isinstance(seq[i+1],str) and seq[i+1].startswith(('Admission into','Selection of')):
             rest=seq[i+1:]
             if 'OR' not in rest and 'AND' not in rest and official_rule(rest) is False:return official_rule(seq[:i])
     if 'AND' in seq and not 'OR' in seq:
         idx=[-1]+[i for i,v in enumerate(seq) if v=='AND']+[len(seq)]
         parts=[official_rule(seq[a+1:b]) for a,b in zip(idx,idx[1:])]
+        if any(v is False for v in parts):return False
         if None not in parts:return join('all',parts)
     if len(seq)>2 and seq[0]=='One of' and isinstance(seq[1],list) and all(isinstance(v,str) for v in seq[2:]):
         rest=' '.join(seq[2:])
@@ -503,10 +573,55 @@ def interpret(code,seq,course):
     """Structured clauses with explicit conditions that depend on the programme."""
     tables=[v for v in seq if isinstance(v,list)]
     raw=' '.join(' '.join(v) if isinstance(v,list) else v for v in seq)
+    # The four combinations in this anatomy entry permit the old or new
+    # version of each biology subject. The Biomedicine route is degree-specific.
+    if code=='ANAT20006' and all('SET '+letter+':' in seq for letter in 'ABCD'):
+        pairs=[['BIOL10004','BIOL10008','BIOL10009'],['BIOL10005','BIOL10010','BIOL10011']]
+        if set(re.findall(CODE,raw))==set(sum(pairs,[])):return {'all':[{'any':x} for x in pairs]}
+    if code=='ATOC20001' and '25 (or higher) in VCE' in raw and '12.5 credit points of Level 1 Mathematics' in raw:
+        return {'any':[{'high':'Mathematical Methods / Specialist Mathematics','mark':25},
+                       {'points':12.5,'levels':[1],'areas':['MAST']}]}
+    if code=='ATOC30006' and tables==[['ATOC20003'],['MAST10005']] and '12.5 credit points of Level 2 Physics or Mathematics' in raw and '30 or more' in raw:
+        return {'any':['ATOC20003',{'all':[dict(points=12.5,levels=[2],areas=['MAST','PHYC']),
+            {'any':['MAST10005',{'high':'Specialist Mathematics','mark':30}]}]}]}
+    if code=='ATOC30008' and tables==[['ATOC20003','EVSC20007'],['MAST10005']] and '12.5 credit points of Level 2 Physics, Mathematics or Chemistry' in raw:
+        return {'any':tables[0]+[{'all':['MAST10005',dict(points=12.5,levels=[2],areas=['PHYC','MAST','CHEM'])]}]}
+    if code=='BCMB20002' and len(tables)==2 and 'BIOL10004' in raw and 'BIOL10005' in raw and 'waiver' in raw:
+        course['note']='外校一年级化学课程如涵盖有机化学，可向课程负责人申请等效资格。'
+        return {'all':[{'any':tables[0]+['BIOL10004','BIOL10005']},{'any':tables[1]+[{'check':'外校化学等效资格已获批'}]}]}
+    if code=='BCMB30010' and tables==[['BCMB20005'],['BCMB20002','BIOM20001'],['BIOM20004','BIOM20005']]:
+        return {'any':[{'all':['BCMB20005',{'any':tables[1]}]},{'all':tables[2]}]}
+    if code=='BCMB30012' and tables==[['BCMB20002','BIOM20001'],['BCMB20005'],['BIOM20004','BIOM20005']] and 'GENE20004' in raw and 'concurrently' in raw:
+        return {'any':[{'all':[{'any':tables[0]},{'any':[{'course':'BCMB20005','same':True},'GENE20004']}]},{'all':tables[2]}]}
+    if code=='BIOL20001' and 'Pre 2021' in raw and len(tables)==1 and seq[0]=='One of':
+        return {'any':unique(re.findall(CODE,raw))}
+    if code in ('BIOL30001','BIOL30002') and len(tables)==1 and '25 credit points from' in raw and 'ZOOL20006' in raw:
+        course['note']='如有其他同等背景，应先向课程负责人核实替代资格。'
+        return {'points':25,'from':unique(tables[0]+['ZOOL20006'])}
+    if code=='BIOM30003' and '175 points' in raw and '50points at Level 2' in raw and 'WAM of at least 75%' in raw:
+        return {'all':[{'points':175},{'points':50,'levels':[2]},{'wam':75},
+            {'check':'二级课中的 50 学分须为与项目相关的健康、科学或技术课程，须获院系负责人批准'}]}
+    if code=='BMEN30008' and tables==[['BMEN30006'],['ELEN30012'],['BMEN20003','COMP20005']] and 'Biomedical Engineering Systems major in the B-SCI' in raw and 'concurrently' in raw:
+        course['note']='原文未标明主修限制与替代路线的作用范围，非本主修学生须另向学院核实。'
+        return {'all':[{'check':'生物医学工程系统主修资格或获批的替代路径'},
+            {'any':['BMEN30006',{'all':[{'course':'ELEN30012','same':True},
+                      {'any':tables[2]+['BMEN20001']}]}]}]}
+    for pos,v in enumerate(seq):
+        if not isinstance(v,str):continue
+        if re.fullmatch(r'(?:For )?(?:B-SCI|Bachelor of Science) students?:',v,re.I):
+            tail=seq[pos+1:]
+            for i,statement in enumerate(tail):
+                if isinstance(statement,str) and re.fullmatch(r'(?:For )?(?:B-[A-Z]+|Bachelor of [A-Za-z ]+) students?:',statement,re.I):
+                    tail=tail[:i]
+                    break
+            if tail and tail[-1]=='OR':tail=tail[:-1]
+            return official_rule(tail)
     if code=='ESLA10003' and 'only available to students for whom English is an additional language' in raw:
         return {'check':'英语须为非母语'}
     if code=='FOOD10001' and '18 years or over' in raw:
         return {'check':'含必参加的啤酒品鉴，开课第一天须年满 18 岁'}
+    if code=='AGRI10039' and 'over 18' in raw and 'taste and evaluate wine' in raw:
+        return {'check':'含葡萄酒品评，开课第一天须符合校方超过 18 岁的年龄要求，无豁免'}
     if code in ('ABPL20055','ARCH20003') and 'Non B-DES Students Completion of 100 points' in raw:
         return {'points':100}
     if code=='PROP20002' and 'Bachelor of Design students' in raw and 'Bachelor of Commerce students' in raw and 'Bachelor of Science' not in raw:
@@ -598,6 +713,15 @@ def official_exclude(code,items,course):
         return []
     if code=='INDG20005' and re.findall(CODE,str(items))==['AIND30010','INDG30002']:
         return ['AIND30010','INDG30002']
+    if code=='BCMB20002' and 'precludes subsequent credit for AGRI20043' in str(items):
+        course['notBefore']=['AGRI20043']
+        course['note']=notes([course.get('note'),'通过本课后不可再修 AGRI20043 计分'])
+        return []
+    if code=='BCMB30011' and 'pre-2010' in str(items) and '521-305' in str(items):
+        course['note']='已获得旧课程 521-305 学分者不能再修本课计分。'
+        return []
+    if code=='BIOL30002' and 'cannot normally also gain credit for: BIOL30008' in str(items):
+        return ['BIOL30008']
     if code=='MAST20029' and items==[['MAST20009','MAST20030']]:
         course['notAfter']=items[0]
         course['notWith']=items[0]
@@ -642,6 +766,7 @@ def official_exclude(code,items,course):
     result=[]
     for v in items:
         if isinstance(v,list):result.extend(v)
+        elif re.fullmatch(CODE+r'(?:[\s,;/]+'+CODE+r')+',v):result.extend(re.findall(CODE,v))
         elif re.match(r'^(?:Students who complete this subject cannot also gain credit for|Code Name Teaching period Credit Points No longer available|[0-9]{3}[ -][0-9]{3} .*)[.:]?$',v,re.I):continue
         elif re.match(r'(?:and|or|the following subjects|the following|one of|any of the following)\s*[:.]?$',v,re.I):continue
         elif re.fullmatch(CODE+r'\b.{0,95}',v) and len(re.findall(CODE,v))==1 and not re.search(r'\b(if|unless|only|after|prior)\b',v,re.I):
@@ -693,9 +818,64 @@ SUBJECT_TERMS = {
  'colonialism':'殖民主义','democracy':'民主','philosophy':'哲学','religion':'宗教','literature':'文学','fiction':'小说',
  'poetry':'诗歌','creative writing':'创意写作','music theory':'乐理','harmony':'和声','improvisation':'即兴创作',
 }
+# Restrict ambiguous words to contexts where the translation is meaningful.
+# For example, "integral" in psychology is normally not a calculus concept.
+_REGIONS={
+ 'MAST PHYC ENGR ELEN CHEN CVEN MCEN BMEN ENEN ATOC': '标量 向量 积分 导数 微分 力学 动力学 热学 波动 矩阵',
+ 'COMP INFO SWEN ELEN': '协议 复杂性',
+ 'BIOL ANSC AGRI BOTA ECOL ENST ZOOL GEOG GENE FRST EVSC': '种群 作物 生态系统',
+ 'AGRI ANSC BIOL FOOD PHYS ZOOL NEUR BIOM NUTR': '营养',
+ 'MAST PSYC NEUR': '记忆 知觉 人格',
+ 'ECON FNCE ACTL MGMT MKTG': '需求 投资组合',
+ 'MUSI MUSE': '指挥 手势 即兴创作 和声',
+ 'LARC ARCH ABPL PLAN GEOG AGRI GEOL ERTH EVSC ENST': '景观 建筑',
+ 'CHIN ITAL FREN GERM INDO KORE JAPN RUSS HEBR ARBC ACUR ESLA LING EURO SPAN TRNS': '听力 词汇 翻译 语法 发音',
+ 'ENGL FREN LING CWRI CLAS AHIS ANCW CHIN HEBR ITAL JAPN RUSS KORE SPAN': '文学 小说',
+ 'ANAT PHYS ENGR BIOM BIOL ZOOL NEUR': '人体结构 组织',
+ 'ECOL CHEM PHYC ENGR ATOC MAST': '平衡',
+}
+_TOPIC_ALLOW={word:codes.split() for codes,words in _REGIONS.items() for word in words.split()}
+SUBJECT_TERMS.update({
+ 'population':'种群','portfolio':'投资组合','software architecture':'软件架构','system architecture':'系统架构',
+ 'indexing':'索引','security':'安全','privacy':'隐私','access control':'访问控制','user interface':'用户界面',
+ 'memory management':'内存管理','digital technology':'数字技术','human-computer interaction':'人机交互',
+ 'anatomy':'解剖学','anatomical structure':'解剖结构','dissection':'解剖操作','locomotor system':'运动系统',
+ 'skeletal muscle':'骨骼肌','nervous system':'神经系统','musculoskeletal':'肌肉与骨骼','organ system':'器官系统',
+ 'digestion':'消化','digestive system':'消化系统','animal welfare':'动物福利','animal production':'动物生产',
+ 'livestock':'家畜','agronomy':'农学','plant disease':'植物病害','pathogen':'病原体','plant pathology':'植物病理学',
+ 'irrigation':'灌溉','agricultural production':'农业生产','fertiliser':'肥料','breeding':'育种','value chain':'价值链',
+ 'marketing':'市场营销','agriculture':'农业','supply chain':'供应链','soil management':'土壤管理',
+ 'epidemiology':'流行病学','genetics':'遗传学','genomics':'基因组学','DNA':'DNA','immunology':'免疫学',
+ 'molecular biology':'分子生物学','gene regulation':'基因调控','bioinformatics':'生物信息学','microbiology':'微生物学',
+ 'drug discovery':'药物发现','drug design':'药物设计','stem cell':'干细胞','cancer':'癌症','protein structure':'蛋白质结构',
+ 'biosensor':'生物传感器','transducer':'换能器','biomedical engineering':'生物医学工程','biomechanics':'生物力学',
+ 'wine':'葡萄酒','wine making':'葡萄酒酿造','beer':'啤酒','fermentation':'发酵','sensory analysis':'感官分析',
+ 'precision agriculture':'精准农业','agricultural technology':'农业技术',
+ 'scientific research':'科学研究','biomedical research':'生物医学研究','research project':'研究项目',
+ 'biomaterial':'生物材料','tissue engineering':'组织工程','tissue regeneration':'组织再生','biocompatibility':'生物相容性',
+ 'organisational behaviour':'组织行为','conflict resolution':'冲突解决','organisational culture':'组织文化',
+ 'decision making':'决策','leadership style':'领导风格','motivation':'动机','team dynamics':'团队互动',
+ 'sociolinguistics':'社会语言学','multilingualism':'多语现象','language policy':'语言政策',
+ 'viticulture':'葡萄种植','taste':'味觉','food processing':'食品加工','food safety':'食品安全',
+ 'paleontology':'古生物学','marine ecology':'海洋生态学','ocean':'海洋','marine ecosystem':'海洋生态系统',
+ 'atmospheric science':'大气科学','weather':'天气','forecasting':'预测','meteorology':'气象学','cloud':'云',
+ 'climate':'气候','radiation':'辐射','precipitation':'降水','climate system':'气候系统','greenhouse gas':'温室气体',
+ 'hydrological cycle':'水循环','earthquake':'地震','plate tectonics':'板块构造','remote sensing':'遥感',
+ 'evolutionary biology':'演化生物学','environmental impact':'环境影响','pollution':'污染','air quality':'空气质量',
+ 'urban planning':'城市规划','urban design':'城市设计','property market':'房地产市场','real estate':'房地产',
+ 'modernism':'现代主义','postmodernism':'后现代主义','scenario planning':'情景规划','land use':'土地利用',
+ 'Buddhism':'佛教','wellness':'健康与福祉','religious practice':'宗教实践','social movement':'社会运动',
+ 'social change':'社会变迁','social justice':'社会正义','social theory':'社会理论','imperialism':'帝国主义',
+ 'heritage':'文化遗产','cultural diversity':'文化多样性','diversity':'多元化','workplace':'工作场所',
+ 'dramatic writing':'戏剧写作','theatre':'剧场','playwriting':'剧本写作','narrative':'叙事','video game':'电子游戏',
+ 'intellectual property':'知识产权','trademark':'商标','patent':'专利','public sector':'公共部门',
+ 'capital structure':'资本结构','investment':'投资','financial management':'财务管理','financial decision':'金融决策',
+ 'music psychology':'音乐心理学','music therapy':'音乐治疗','wellbeing':'身心健康','music industry':'音乐产业',
+ 'conducting':'指挥','gesture':'手势','music performance':'音乐表演','musical practice':'音乐实践',
+})
 TERM_PATTERNS=[(re.compile(r'\b'+re.escape(k)+r's?\b',re.I),v) for k,v in SUBJECT_TERMS.items()]
 
-def official_topics(site):
+def official_topics(site,code):
     body=[]
     for hd in site.select('h2'):
         if text(hd) not in ('Overview','Intended learning outcomes'):continue
@@ -705,9 +885,12 @@ def official_topics(site):
     raw=' '.join(body)
     topics=[]
     for pattern,zh in TERM_PATTERNS:
-        hit=pattern.search(raw)
-        if hit:topics.append((hit.start(),zh))
-    words=unique(v for pos,v in sorted(topics))[:6]
+        if zh in _TOPIC_ALLOW and code[:4] not in _TOPIC_ALLOW[zh]:continue
+        matches=list(pattern.finditer(raw))
+        if matches:
+            hit=matches[0]
+            topics.append((-min(len(matches),4),hit.start(),zh))
+    words=unique(v for count,pos,v in sorted(topics))[:5]
     return '课程主题包括'+'、'.join(words)+'。' if len(words)>=2 else ''
 
 def official_hours(site):
@@ -726,18 +909,25 @@ def official_assessment(page):
     if not tables:return ''
     first=tables[0]
     terms=[]
+    total=0
+    hurdle='部分考核设有单独通过要求。' if re.search('hurdle requirement',text(first),re.I) else ''
     for tr in first.select('tbody tr'):
         desc=text(tr.select_one('[data-label=Description]')).lower()
         weight=text(tr.select_one('[data-label=Percentage]'))
         if not re.fullmatch(r'\d+(?:\.\d+)?%',weight) or float(weight[:-1])==0:continue
+        total+=float(weight[:-1])
         group=next((label for pattern,label in [
-          ('exam','考试'),('quiz','测验'),('test','测试'),('presentation','展示'),('report','报告'),
-          ('essay','论文'),('portfolio','作品集'),('performance','演出'),('lab','实验'),('project','项目'),
+          ('workshop performance','工作坊表现'),('homework','作业'),('reflection','反思记录'),('exam','考试'),
+          ('quiz','测验'),(r'\btests?\b','测试'),('presentation','展示'),('report','报告'),
+          ('essay','论文'),('portfolio','作品集'),('performance','实践表现'),(r'\blab','实验'),('project','项目'),
           ('assignment','作业'),('participation','课堂参与'),('practical','实践')
         ] if re.search(pattern,desc[:160])), '考核')
         terms.append(group+' '+weight)
-    if not terms:return ''
-    return '考核占比'+('（按手册首个教学期）' if len(tables)>1 else '')+'为'+'、'.join(terms)+'。'
+    if not terms:return hurdle
+    if abs(total-100)>0.1:
+        common=unique(t.split()[0] for t in terms if not t.startswith('考核'))
+        return ('考核含'+'、'.join(common)+'，具体占比请核对单科手册。' if common else '')+hurdle
+    return '考核占比'+('（按手册首个教学期）' if len(tables)>1 else '')+'为'+'、'.join(terms)+'。'+hurdle
 
 ASSESS = {'assignment':'作业','report':'报告','exam':'考试','presentation':'展示','test':'测试',
           'project':'项目','participation':'课堂参与','quiz':'测验'}
@@ -799,6 +989,8 @@ def index_period(x):
     return ', '.join(names.get(s,s) for s in x.get('offerings',{}).get('2027',[]))
 
 def table_row(code,course,site):
+    if text(site.select_one('select#handbook-year [selected]'))!='2027':
+        raise ValueError('Unexpected year for '+code)
     head=text(site.h1)
     if not head.endswith('('+code+')'):raise ValueError('Wrong Handbook page for '+code)
     course['name']=head.split(' ('+code+')')[0]
@@ -807,10 +999,19 @@ def table_row(code,course,site):
     credit=re.search(r'Points:\s*([\d.]+)',text(site.h1.parent))
     if credit:course['credit']=float(credit[1])
     table=next((x.parent for x in site.select('th') if text(x)=='Availability'),None)
-    if table and table.td:course['terms']=periods(text(table.td))
+    if table and table.td:
+        page_terms=periods(text(table.td))
+        if page_terms and not course.get('no2027'):
+            if course.get('terms') and set(course['terms'])!=set(page_terms):
+                course['termConflict']=True
+            course['terms']=page_terms
 
 def assemble(src,extra,areas,fees,closed,titles,about):
     listing,breadth=direct_lists(src)
+    SUBJECT_POINTS.clear()
+    SUBJECT_POINTS.update({k:v['credit'] for k,v in listing.items()})
+    SCIENCE_LEVEL_TWO[:]=sorted(k for k,v in listing.items() if k[4]=='2' and v['pool']=='science' and v['credit'])
+    CHEMISTRY_LEVEL_THREE[:]=unique(c for a in areas if a['id']=='b-sci-major-17' for g in a['groups'] for c in g['codes'] if c[4]=='3')
     assert len(breadth)<=971, 'Multiple years mixed into the breadth table'
     science={x for x,row in listing.items() if row['pool']=='science' and x!='SCIE10005'}
     assert len(science)==364, 'Incomplete discipline table'
@@ -877,6 +1078,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         direct=None
         if site and code in text(site.h1):
             table_row(code,course,site)
+            if course.get('termConflict'):review.append('单科页与目录开课时间不一致，暂按单科页列示，须复查')
             direct=sections(site)
             direct_facts['pages']+=1
             if direct and any(v==['Unspecified'] for v in direct.values()):
@@ -898,6 +1100,17 @@ def assemble(src,extra,areas,fees,closed,titles,about):
             if code in ('COMP20005','ELEN20005') and co is True and isinstance(pre,dict) and 'same' in str(pre):
                 pre,co=True,{'all':[{'any':[v['course']for v in g['any']]} for g in pre['all']]}
             exclude=official_exclude(code,direct['non'],course)
+            # Preserve official facts when a condition cannot be represented
+            # faithfully. A cited subject is *not* necessarily compulsory.
+            pending=[]
+            for field,title,rule in [('pre','先修',pre),('co','同修',co),('non','互斥',exclude)]:
+                if rule is not None:continue
+                references=unique(re.findall(CODE,str(direct[field])))
+                pending.append(title+('涉及 '+'、'.join(references) if references else '条件'))
+            if pending:
+                course['incompleteConditions']=True
+                review.append('官网'+'，'.join(pending)+'，具体组合尚未解析，请核实')
+                direct_facts['partlyParsed']+=1
         else:pre=co=exclude=None
         complete_rules=all(v is not None for v in (pre,co,exclude))
         if complete_rules:
@@ -914,7 +1127,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
             course['source']='listing'
             review.append('尚未完整解析该课的先修、同修和互斥条件')
         if pre is False or co is False:
-            review.append('索引提示入读学位限制，须确认 B-SCI 学生能否选修')
+            review.append('存在其他学位录取限制，须确认 B-SCI 学生能否选修')
         apply_rules(course,True if pre is None else pre,True if co is None else co,exclude or [])
         if 'requisites' in course:
             if course['requisites'] and direct and all(none_text(direct[k]) for k in ('pre','co')):
@@ -944,7 +1157,7 @@ def assemble(src,extra,areas,fees,closed,titles,about):
         if code in TITLE_OVERRIDES:course['zh']=TITLE_OVERRIDES[code]
         desc=[]
         if site:
-            topics=official_topics(site)
+            topics=official_topics(site,code)
             if topics and code!='SCIE10005':desc.append(topics)
         if code in about and course.get('zh') and about[code].get('year')==2027 and not site and same_name(name,snap.get('title','')):
             summary=about[code]

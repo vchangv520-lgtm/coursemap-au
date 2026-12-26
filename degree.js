@@ -10,7 +10,12 @@ export function allocate(area,entries,excluded=new Set()) {
 export function allocateAreas(areas,entries,id) {
   const usable=Array.from(new Map(entries.map(e=>[e.code,e])).values())
   const groups=areas.flatMap(area=>{
-    const local=usable.map(e=>id==='melb'&&e.course.level<3 ? {...e} : e)
+    let local=usable.map(e=>id==='melb'&&e.course.level<3 ? {...e} : e)
+    if(area.id==='MATHC2')local=local.filter(e=>e.type==='自由选修'||['MATH1141','MATH1241'].includes(e.code))
+    if(id==='monash'||area.baseId){
+      const priority=e=>({'主修选修':0,'主修必修':0,'自由选修':1})[e.type]??2
+      local.sort((a,b)=>priority(a)-priority(b))
+    }
     return (area.groups||[]).map((g,i)=>({...g,i,area,points:0,
       min:g.min||0,eligible:local.filter(e=>g.codes.includes(e.code)),used:[]}))
   })
@@ -106,6 +111,8 @@ function melbourne(entries,full,stats,errors,warnings) {
   }
 }
 
+export const groupShortage=area=>(area.zh||area.name)+' 仍有未满足的课程组，请查看方向进度。'
+
 export function degreeCheck(school,track,plan,areas,entries,full) {
   const errors=[],warnings=[],stats=[],progress=[]
   const context={entries,track,areas,plan}
@@ -122,15 +129,24 @@ export function degreeCheck(school,track,plan,areas,entries,full) {
     warnings.push('FIT3191、FIT3192 的 FIT2004 替代路径需向学院确认。')
   }
   if(school.id==='unsw') {
+    for(const year of [2028,2029,2030])for(const term of ['SU','WI']){
+      const rows=entries.filter(e=>e.year===year&&e.term===term)
+      if(rows.length>2||sum(rows)>12)errors.push(year+' '+term+' 每个独立学期最多 2 门且不超过 12 UOC。')
+    }
     for(const [label,min] of [['自由选修',36],['通识',12],['荣誉论文',18]]){
       stats.push({label,actual:sum(entries.filter(e=>e.type===label)),min,max:min})
     }
     warnings.push('2028 年起按双学期模拟，实际开课和论文安排须复核。')
   }
   const major=areas.find(a=>a.kind==='major')
+  if(major)for(const {code,course} of entries){
+    if(course.onlyMajors?.length&&!course.onlyMajors.includes(major.id))errors.push(code+' 不向当前主修开放。')
+  }
   progress.push(...allocateAreas(areas,entries,school.id))
   for(const report of progress){
     const {area}=report
+    const capacity=areaFit(school,track,area)
+    if(capacity)warnings.push(capacity)
     if(area.review)warnings.push((area.zh||area.name)+' · '+area.review)
     if(area.intendedMajors&&major&&!area.intendedMajors.includes(major.id))
       warnings.push((area.zh||area.name)+' 的建议主修未包含当前方向，请向学院核实。')
@@ -146,11 +162,43 @@ export function degreeCheck(school,track,plan,areas,entries,full) {
     }
     if(!report.groups.length || report.groups.filter(g=>!g.subset).reduce((n,g)=>n+g.min,0)<area.credit)
       warnings.push((area.zh||area.name)+' · 部分组合或额外额度要求须在专业手册确认。')
-    if(full && report.short.length)errors.push((area.zh||area.name)+' 仍有未满足的课程组，请查看方向进度。')
+    if(full && report.short.length)errors.push(groupShortage(area))
     for(const g of report.groups)if(g.max!=null && sum(g.eligible)>g.max)
       errors.push((area.zh||area.name)+' · '+g.label+' 最多 '+g.max+' 学分')
   }
   if(entries.some(e=>!/^[ST][123]$/.test(e.term)))warnings.push('独立教学期按开课月份预排。跨学期课程的结课时间、学分负荷和重叠须另行确认。')
   errors.push(...(school.extraRules?.(context)||[]))
   return {progress,stats,warnings:[...new Set(warnings)],errors:[...new Set(errors)]}
+}
+
+// Estimate the most optimistic credit fit before selecting a C3002 area.
+// The school may approve a different replacement for FIT2004. This estimate
+// describes this planner's chosen pathway, never a blanket faculty decision.
+const feasibilityCache=new WeakMap()
+export function areaFit(school,track,area) {
+  if(school.id!=='monash'||area.blocked)return ''
+  const ibl=track?.id?.startsWith('ibl')
+  const route=school.tracks.find(t=>t.id===(ibl?'ibl':'project'))
+  if(!route)return ''
+  const cache=feasibilityCache.get(route)??new Map()
+  feasibilityCache.set(route,cache)
+  if(cache.has(area.id))return cache.get(area.id)
+  const rows=route.plan.flat(2)
+  const units=rows.filter(e=>e.type!=='自由选修').flatMap(e=>[e.code,...(e.options||[])])
+  const extra=ibl?['MAT1830','FIT3234']:['FIT2119','MAT1830','FIT3234']
+  const remaining=48-extra.reduce((n,code)=>n+school.courses[code].credit,0)
+  const inside=new Set([...units,...extra])
+  const total=codes=>codes.reduce((n,c)=>n+(school.courses[c]?.credit||0),0)
+  let need=0
+  const gaps=[]
+  for(const group of area.groups.filter(g=>!g.subset)){
+    const eligible=group.codes.filter(c=>inside.has(c)||school.courses[c]?.pools.includes('free'))
+    const included=eligible.filter(c=>inside.has(c))
+    if(total(eligible)<group.min)gaps.push(group.label)
+    need+=Math.max(0,group.min-total(included))
+  }
+  const note=gaps.length?'按当前可用课程，以下课组无法凑足学分。'+gaps.join('、')+'。需学院确认替换方案。':
+    need>remaining?'按当前先修路径，48 cp 自由选修需先容纳 '+extra.join('、')+'，余下 '+remaining+' cp。此方向另需至少 '+need+' cp，须确认替代或额外学分。':''
+  cache.set(area.id,note)
+  return note
 }

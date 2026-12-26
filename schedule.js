@@ -23,10 +23,10 @@ export function specialPeriods(school,track) {
   track.plan.forEach((terms,k)=>{
     const year=2027+k
     if(k>0)periods.push({year,term:'SU',index:i-.25})
-    if(school.id!=='unsw')periods.push({year,term:'WI',index:i+.5})
+    if(school.id!=='unsw'||k>0)periods.push({year,term:'WI',index:i+.5})
     if(school.id==='monash'){
       periods.push({year,term:'SSA',index:i+terms.length-.5})
-      const other={FY:.01,EX1:.02,A1:.03,FY2:1.01,EX2:1.02,A2:1.03,N1:1.1,OCT:1.3}
+      const other={FY:.01,EX1:.02,A1:.03,FY2:1.01,EX2:1.02,A2:1.03,N1:1.1,OCT:1.3,T1:.05,T2:.62,T3:1.14,T4:1.48}
       for(const [term,offset] of Object.entries(other)){
         if(term==='FY2'&&k===track.plan.length-1)continue
         if(school.calendarTerms?.has(term))periods.push({year,term,index:i+offset})
@@ -41,6 +41,16 @@ export function specialPeriods(school,track) {
     i+=terms.length
   })
   return periods.sort((a,b)=>a.index-b.index)
+}
+// The start of a full-year course does not release its credits. S1/S2
+// also cannot supply prerequisites to short blocks inside that semester.
+export function completedBefore(previous,index){
+  return (previous.finish??previous.index)<index
+}
+function completionIndex({index,term},school){
+  if(term==='FY'||term==='FY2')return Math.floor(index)+1.42
+  if((school.id!=='unsw'&&['S1','S2','A1','A2','EX1','EX2'].includes(term)))return Math.floor(index)+.38
+  return index
 }
 export function shifted(plan,root,code) {
   const times={...plan.times}
@@ -111,5 +121,6 @@ export function schedule(school,track,plan,base){
       result.push({year,term,index,slot,id:10000+n,pos:10000+n,type:slot.type,course,code,target:0,extra:true})
     }
   }
+  for(const row of result)row.finish=completionIndex(row,school)
   return result.sort((a,b)=>a.index-b.index||a.pos-b.pos||a.id-b.id)
 }
