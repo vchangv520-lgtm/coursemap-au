@@ -1,7 +1,8 @@
 import {credits,entryYear,periods,formatTerm} from './engine.js'
-import {icon,action,esc,link} from './ui.js'
+import {icon,action,esc,link} from './ui.js?v=2027-ratings'
 import {aiList,difference,subjectMix} from './ai-plans.js'
 import {topics} from './topics.js'
+import {gradeBadge,ratingClass,ratingLabel} from './ratings.js'
 
 const annual=[
   {
@@ -29,7 +30,11 @@ const routeNames=matched=>['UNSW · CS + AI 选修',matched?'UNSW · AI 全选':
 const letters=['A','B','C']
 const time=e=>e.year+' '+e.term
 const routeURL=matched=>'?compare=ai'+(matched?'&mode=matched':'')
-const unit=(e,body,p,cls='')=>`<a href="${esc(e.course.url)}" target="_blank" rel="noopener" class="route-unit ${cls}" data-act="info:${p}:${e.id}" aria-label="${e.code} ${esc(e.course.zh)} 课程详情">${body}</a>`
+function unit(model,p,e,render,cls=''){
+  const school=model.school.id
+  const title=e.code+' '+e.course.zh+' 课程详情'+ratingLabel(school,e.code)
+  return `<a href="${esc(e.course.url)}" target="_blank" rel="noopener" class="route-unit ${cls} ${ratingClass(school,e.code)}" data-act="info:${p}:${e.id}" aria-label="${esc(title)}">${render(gradeBadge(school,e.code))}</a>`
+}
 const label=(p,title)=>`<span class="route-label r${p}"><i>${letters[p]}</i>${title}</span>`
 function top(matched){
   return `<div class="wrap route-header">
@@ -63,6 +68,7 @@ function intro(models,matched,delta){
   return `<section class="route-sheet route-intro-sheet" id="summary">
     ${printHead(1,matched)}
     <div class="route-title"><div><div class="eyeline">2027 年初入学 &nbsp; / &nbsp; 四年制荣誉学士</div><h1>AI 与计算机科学 · 三条选课路线</h1></div>${switches(matched)}</div>
+    <p class="route-caption screen-hint">字母表示课程对 AI 科研的适配度，金边标出需获批的 AI 研究选题。未标字母的课程尚未评分。<a href="./ratings.html">查看三校评分表与标准 →</a></p>
     <div class="route-grid route-profiles">${models.map((m,p)=>`<article class="r${p}">
       ${label(p,names[p])}<h3>${p===2?'BAI Adv + 48 cp 主修':count[p]+' 门 AI 课 · '+count[p]*6+' UOC'}</h3>
       <p>${cards[p]}</p><div class="route-foot">${m.school.code} &nbsp; / &nbsp; ${['COMPCH','COMPIH','CPSC-MAJ'][p]}<b>${m.total} ${m.school.unit}</b></div>
@@ -88,12 +94,12 @@ function differenceTable(models,matched,delta) {
     <div class="pair pair-head"><span>${matched?'课程':'学期'}</span><span>A · CS 方向</span><span>B · AI 方向</span></div>
     ${diffs.map(({e,other},i)=>{
       const right=other||onlyRight[i].e
-      return `<div class="pair"><b>${matched?e.code:time(e)}</b>${[e,right].map((item,p)=>unit(item,matched?time(item)+' · '+item.course.zh:'<strong>'+item.code+'</strong> '+item.course.zh,p)).join('')}</div>`
+      return `<div class="pair"><b>${matched?e.code:time(e)}</b>${[e,right].map((item,p)=>unit(models[p],p,item,grade=>(matched?time(item)+' ·':'<strong>'+item.code+'</strong>')+' '+grade+' '+esc(item.course.zh))).join('')}</div>`
     }).join('')}
   </div>`
   const fullTable=`<details class="route-differences"><summary>查看全部时间与计分差异</summary>
     <div class="route-pairs"><div class="pair pair-head"><span>课程</span><span>A · CS 方向</span><span>B · AI 方向</span></div>
-    ${[...moved,...buckets].map(({e,other})=>`<div class="pair"><b>${e.code}</b>${[e,other].map((item,p)=>unit(item,time(item)+' · '+item.type,p)).join('')}</div>`).join('')}</div>
+    ${[...moved,...buckets].map(({e,other})=>`<div class="pair"><b>${e.code}</b>${[e,other].map((item,p)=>unit(models[p],p,item,grade=>time(item)+' · '+esc(item.type)+' '+grade)).join('')}</div>`).join('')}</div>
     </details>`
   return table+fullTable
 }
@@ -114,9 +120,9 @@ function yearCard(m,p,yy,delta,matched){
         if(d?.kind==='moved')flag='另栏 '+time(d.other)
         if(d?.kind==='credit')flag='计分不同'
         const badge=flag?`<em class="${d.kind}">${flag}</em>`:shared?'<em class="sharing">主修共享</em>':''
-        const info=`<div class="route-code"><strong>${e.code}</strong><small>${e.type}${e.course.credit!==6?' · '+e.course.credit+' UOC':''}</small>${badge}</div>
+        const info=grade=>`<div class="route-code"><strong>${e.code}</strong>${grade}<small>${e.type}${e.course.credit!==6?' · '+e.course.credit+' UOC':''}</small>${badge}</div>
           <div class="route-course-name">${topic?'<span class="ai-symbol">AI</span>':''}${esc(e.course.zh)}</div>${icon('info',16)}`
-        return unit(e,info,p,'route-subject'+(d?.kind==='only'?' route-only':''))
+        return unit(m,p,e,info,'route-subject'+(d?.kind==='only'?' route-only':''))
       }).join('')}</div>`).join('')}
     <div class="route-card-end">${p===2?'计入 CS 主修':'AI 清单'} <b>${counts} 门</b><span>${list.length} 门课</span></div>
     </article>`
@@ -129,7 +135,7 @@ function yearSheet(models,matched,y,deltas){
     ${heading(y+2,'Year '+(y+1)+' &nbsp; / &nbsp; '+yy,title,lead,matched)}
     <div class="route-grid">${models.map((m,p)=>yearCard(m,p,yy,deltas[p],matched)).join('')}</div>
     <div class="route-limit">${icon('circle-alert',16)}<p>${note}</p></div>
-    <p class="route-caption">每门默认为 6 学分，例外单列。新南前两栏互相对照，「本栏独有」仅指本次选课。AI 标记在新南按方向清单，在 Monash 按课程主题。点击课程查看详情。</p>
+    <p class="route-caption">每门默认为 6 学分，例外单列。新南前两栏互相对照，「本栏独有」仅指本次选课。AI 标记在新南按方向清单，在 Monash 按课程主题。<a href="./ratings.html">字母为 AI 科研适配评级</a>，金边课须确认研究选题。</p>
   </section>`
 }
 
@@ -143,7 +149,7 @@ function mixSheet(models,matched){
     })
     return `<details class="mix-row">
       <summary class="mix-columns"><span>${icon('chevron-right',14)}${title}</span>${metrics.join('')}</summary>
-      <div class="mix-list">${columns.map((items,p)=>`<div class="r${p}">${label(p,names[p])}${items.map(e=>unit(e,`<b>${e.code}</b> ${esc(e.course.zh)} <small>Y${e.year-entryYear+1} ${e.term}</small>`,p)).join('')}</div>`).join('')}</div>
+      <div class="mix-list">${columns.map((items,p)=>`<div class="r${p}">${label(p,names[p])}${items.map(e=>unit(models[p],p,e,grade=>`<b>${e.code}</b>${grade} ${esc(e.course.zh)} <small>Y${e.year-entryYear+1} ${e.term}</small>`)).join('')}</div>`).join('')}</div>
     </details>`
   })
   return `<section class="route-sheet mix-sheet" id="mix">

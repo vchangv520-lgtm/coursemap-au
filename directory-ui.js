@@ -1,4 +1,5 @@
-import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js'
+import {gradeBadge,ratingClass,ratingFor} from './ratings.js'
+import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js?v=2027-ratings'
 import {kindNames,poolNames,courseStatus} from './catalogue.js'
 import {allocate,areaFit} from './degree.js'
 import {proposeChoice,choiceConflict,blockReason,choices,formatTerm,resolve} from './engine.js'
@@ -17,14 +18,17 @@ export const actualPeriods=(s,c)=>(c.terms||[]).filter(t=>s.id!=='unsw'||!['S1',
 const keyLevel=c=>c.level===0?'other':Math.min(4,c.level)+''
 const levels=[['1','Level 1'],['2','Level 2'],['3','Level 3'],['4','Level 4+'],['other','其他级别']]
 export const searchable=schools=>schools.flatMap(s=>Object.entries(s.courses).map(([code,c])=>[code,c,s]))
+const ratingFilters=[['rated','已评 AI 适配度'],['research','金边科研课']]
 export const libraryFilters=list=>`<div class="filters library-filters">${field('search','课程代码、课程名、院系或校区')}
   ${select('schoolFilter','三所大学',Object.entries(meta).map(([id,m])=>[id,m.name]))}
   ${select('poolFilter','全部类别',poolsFor(list))}
   ${select('levelFilter','全部级别',levels)}
-  ${select('stateFilter','全部记录',[['open','有候选位置'],['official','已读取单科页'],['unverified','未核对单科页'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
+  ${select('stateFilter','全部记录',[...ratingFilters,['open','有候选位置'],['official','已读取单科页'],['unverified','未核对单科页'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
   </div>`
-export function recordState(s,c,state) {
+export function recordState(s,c,state,code) {
   switch (state) {
+    case 'rated': return !!ratingFor(s.id,code)
+    case 'research': return !!ratingFor(s.id,code)?.research
     case 'official': return s.id!=='melb'||c.source==='handbook'
     case 'unverified': return s.id==='melb'&&c.source!=='handbook'&&!c.blocked
     case 'notOffered': return c.no2027||c.notOffered2027
@@ -38,7 +42,7 @@ export function renderResults(list,criteria,reset=true) {
   const {query,school,pool,level,state}=criteria
   const filtered=list.filter(([code,c,s])=>
     (!school||s.id===school)&&(!pool||c.pools.includes(pool))&&(!level||level===keyLevel(c))&&
-    recordState(s,c,state)&&matches(code,c,query))
+    recordState(s,c,state,code)&&matches(code,c,query))
   criteria.rows=filtered
   if(reset)criteria.limit=48
   $('#count').textContent=filtered.length.toLocaleString()+' 条记录'
@@ -56,9 +60,9 @@ export function renderResults(list,criteria,reset=true) {
     const status=c.blocked?'仅供查阅':c.no2027||c.notOffered2027?'2027 未开课':c.review?'需核实':''
     const labels=c.pools.map(key=>poolNames[key]).filter(Boolean)
     return action('course:'+s.id+':'+code,`<div class="between"><span class="uni-label">${info.name}</span><span>${status?esc(status)+' · ':''}${c.credit??'–'} ${s.unit}</span></div>
-        <div class="between"><b>${esc(code)} &nbsp; ${esc(itemName(c))}</b>${icon('info',17)}</div>
+        <div class="between"><b>${gradeBadge(s.id,code)}${esc(code)} &nbsp; ${esc(itemName(c))}</b>${icon('info',17)}</div>
         <small>${esc(c.name!==itemName(c)?c.name:[c.faculty||c.area,labels.join(' / ')].filter(Boolean).join(' · ')||c.campus||'课程详情')}</small>
-        <span class="lib-meta">${s.id==='melb'?sourceLabel(s,c)+' · ':''}${esc(actualPeriods(s,c).join(' · '))||'2027 未列开课期'}</span>`,'lib-card '+s.id)
+        <span class="lib-meta">${s.id==='melb'?sourceLabel(s,c)+' · ':''}${esc(actualPeriods(s,c).join(' · '))||'2027 未列开课期'}</span>`,'lib-card '+s.id+' '+ratingClass(s.id,code))
   })
   $('#results').innerHTML=rows.join('')||'<p class="nores">没有匹配结果，试试更短的关键词或取消筛选。</p>'
   $('#more').innerHTML=filtered.length>criteria.limit?action('libmore','继续显示 · 剩余 '+(filtered.length-criteria.limit)+' 门','btn white'):''
@@ -131,7 +135,7 @@ export function chooseCourse(show,m,p,e,seed='') {
     for(const [code,c] of filtered) {
       const {reason,pending}=check(code)
       const status=code===e.code?0:reason?3:pending?2:1
-      if(!state||Number(state)===status)grouped[status].push(code)
+      if(!state||Number(state)===status||((state==='rated'||state==='research')&&recordState(s,c,state,code)))grouped[status].push(code)
     }
     const ordered=grouped.flat()
     const content=ordered.slice(0,cap).map(code=>{
@@ -140,10 +144,14 @@ export function chooseCourse(show,m,p,e,seed='') {
       const label=selected?'ok':reason?'warn-text':pending?'amber-text':'ok'
       const name=esc(itemName(c))
       const sub=[c.name!==itemName(c)?c.name:'',c.credit+' '+s.unit,actualPeriods(s,c).join(' / ')].filter(Boolean).join(' · ')
-      return `<div class="option ${selected?'selected':''}">${action('choose:'+p+':'+e.id+':'+code,`
+      const grade=gradeBadge(s.id,code)
+      const preview='preview:'+p+':'+e.id+':'+code
+      return `<div class="option ${ratingClass(s.id,code)} ${selected?'selected':''}">
+        ${grade?action(preview,grade,'preview-grade',code+' 查看 AI 科研适配度'):''}
+        ${action('choose:'+p+':'+e.id+':'+code,`
         <span class="text"><b>${code} &nbsp; ${name}</b><small>${esc(sub)}</small><small class="${label}">${esc(status)}</small></span>
         ${icon(selected?'check':reason?'lock-keyhole':'plus',17)}`,'option-body','',selected||!!reason)}
-        ${ib('preview:'+p+':'+e.id+':'+code,'info',code+' 课程详情','detail',17)}</div>`
+        ${ib(preview,'info',code+' 课程详情','detail',17)}</div>`
     }).join('')
     $('#options').innerHTML=`<p class="subtle pick-meta">${ordered.length} 项 · ${grouped[1].length} 无已知冲突 · ${grouped[2].length} 待核实 · ${grouped[3].length} 受限</p>`+
       (content||'<div class="nores">没有匹配的课程，请尝试更改筛选。</div>')+
@@ -156,7 +164,7 @@ export function chooseCourse(show,m,p,e,seed='') {
     (canFilter?`<div class="pick-tools">${field('findOption','搜索代码、名称、院系')}
     <div class="compact-filters">
     ${filters.length>1 || fav.size?select('pickPool','全部类别',[...(fav.size?[['area','关联主辅修']]:[]),...filters]):''}
-    ${select('pickState','全部状态',[['1','无已知冲突'],['2','待核实'],['3','受限']])}
+    ${select('pickState','全部状态',[...ratingFilters,['1','无已知冲突'],['2','待核实'],['3','受限']])}
     ${select('pickLevel','全部级别',levels)}
     ${departments.length>1?select('pickFaculty','全部院系',departments):''}
     ${termFilter.length>1?select('pickTerm','全部开课期',termFilter):''}

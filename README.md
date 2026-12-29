@@ -4,6 +4,15 @@
 
 点每栏下方的目录自选方向，或在一所学校添加多个不同方案。使用 Year 1 至 Year 4 切换年份。点击课程名换课，点击 ⓘ 查看条件、内容与原校手册。点「方向进度」查看尚缺的课组，点各栏底部的检查按钮查看冲突与待核实事项。
 
+## AI 科研适配度
+
+[查看 113 门已评课程](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=rated) · [查看 7 门金边科研课](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=research) · [推荐课表与评分依据](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html)
+
+普通课表上点字母可看五项分数与考核依据，点课名仍可编辑。默认隐藏广度和通识的评分。金边表示有机会申请 AI 研究选题，分数按获批情景估算，需另核对导师、名额与资格。评级衡量课程与 AI 研究岗和博士申请的契合程度，不代表校方成绩。
+
+- 「评分结算」按当前各栏实际选课和本校学分加权。三年版取前三年，四年版只统计新南和 Monash。未评分课程单列，可另选剔除广度和通识。
+- 「推荐课表」单独展示 87 门课的规划示例。数据在 `data/ratings.js`，另收录默认方案和 AI 路线的 26 门课。两页共用 `ratings.js` 的权重、分档和学校与课号对应关系。
+
 ## AI 与计算机科学的四年对比
 
 [并排看三条路线](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai) · [新南两栏都选满 AI](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai&mode=matched) · [按内容查看学分](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai#mix)

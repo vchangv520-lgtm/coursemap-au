@@ -310,3 +310,17 @@
   .route-rules .route-sources{gap:2mm;font-size:8pt}
   .route-rules .route-sources a{font-size:8pt}
 }
+
+@media screen {
+  .route-reading .route-unit.ai-research{border-radius:8px;margin-inline:-7px;padding-left:7px}
+  .route-reading .route-subject.ai-research{padding-right:26px}
+  .route-reading .route-subject.ai-research>.ic{right:7px}
+  .route-reading .mix-list .ai-research{padding-right:7px}
+  .route-reading .mix-list .route-unit{flex-wrap:wrap;row-gap:3px}
+  .route-reading .pair .ai-grade{vertical-align:middle}
+  .route-reading .route-caption a{font-weight:580}
+}
+@media print{
+  .route-reading .route-unit .ai-grade,.route-reading .route-unit.ai-research:after{display:none}
+  .route-reading .route-unit.ai-research{box-shadow:none;background:none}
+}

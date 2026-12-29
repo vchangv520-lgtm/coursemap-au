@@ -1,3 +1,4 @@
+import {general,gradeBadge,ratingClass,ratingLabel} from './ratings.js'
 import {entryYear, credits, formatTerm, periods, isChoice} from './engine.js'
 
 export const meta = {
@@ -57,20 +58,21 @@ export function projectTop(m,p) {
   </div>`
 }
 
-export function row(s,e,p,lang,issues) {
+export function row(s,e,p,lang,issues,showGeneral) {
   const {id, code, course:c, type, slot} = e
   const bad = issues.find(i => i.id===id)
   const canChange = isChoice(slot)
   const label = canChange ? '更换课程 ' : '编辑安排 '
   if (!code) return `<div class="row gaprow">${action('pick:'+p+':'+id,icon('plus',17)+`<strong>选择${esc(type)}课程</strong><small>${e.target} ${s.unit}</small>`,'empty-slot')}${ib('swap:'+p+':'+id,'arrow-left-right','调整学期','detail',16)}</div>`
-  return `<div class="row ${bad?'problem':''}">
+  const reveal=showGeneral||!general(e)
+  return `<div class="row ${bad?'problem':''} ${ratingClass(s.id,code)}">
     ${action('edit:'+p+':'+id,`<div class="subject">
-      <div class="row-code"><strong>${code}</strong>${badge(type)}${canChange?icon('chevron-down',14):''}${bad?icon('circle-alert',15):''}</div>
-      <div class="subject-title">${nameOf(c,lang)}</div></div><small>${c.credit} ${s.unit}</small>`,'row-body',bad?.reason || label+code+' · '+c.zh+' · '+c.name)}
+      <div class="row-code"><strong>${code}</strong>${reveal?gradeBadge(s.id,code):''}${badge(type)}${canChange?icon('chevron-down',14):''}${bad?icon('circle-alert',15):''}</div>
+      <div class="subject-title">${nameOf(c,lang)}</div></div><small>${c.credit} ${s.unit}</small>`,'row-body',(bad?.reason || label+code+' · '+c.zh+' · '+c.name)+(reveal?ratingLabel(s.id,code):''))}
     ${ib('info:'+p+':'+id,'info',code+' 课程详情','detail',17)}
   </div>`
 }
-export function yearPanel(m,p,y,lang) {
+export function yearPanel(m,p,y,lang,showGeneral=false) {
   const {school:s,slots,issues,track} = m
   const year=entryYear+y
   const selected = slots.filter(e=>e.year===year)
@@ -80,7 +82,7 @@ export function yearPanel(m,p,y,lang) {
   return `<div class="terms">${periods(selected).map(list=>`<section class="term">
     <div class="term-head"><h3>${formatTerm(list[0].term)}</h3>
     <span>${credits(list)} / ${list.reduce((n,e)=>n+e.target,0)} ${s.unit}</span></div>
-    ${list.map(e=>row(s,e,p,lang,issues)).join('')}
+    ${list.map(e=>row(s,e,p,lang,issues,showGeneral)).join('')}
   </section>`).join('')}</div>
   <div class="summary"><span>本学年 <b>${credits(selected)} ${s.unit}</b>${remaining?' · '+remaining+' 门待选':''}</span>
   ${action('audit:'+p,(issues.length?icon('triangle-alert',16):icon('list-checks',16))+(issues.length?issues.length+' 项冲突':pending?pending+' 门待核实':'选课检查')+icon('chevron-right',15),'inspect '+(issues.length?'warn-text':pending?'amber-text':''),'选课检查'+(pending?' · 本学年 '+pending+' 门待核实':''))}</div>`
@@ -104,12 +106,12 @@ export function requirements(m,p) {
     </div>`
 }
 
-export function overview(models) {
+export function overview(models,showGeneral=false) {
   return `<div class="overview" style="--n:${models.length}">
     <div class="overview-head">${models.map(({school:s,track:t})=>`<div class="${s.id}"><b>${meta[s.id].name}</b><span>${esc(t.zh)}</span></div>`).join('')}</div>
     ${[0,1,2,3].map(y=>`<div class="between"><h3>Year ${y+1} · ${y+entryYear}</h3>${action('jump:'+y,'编辑本学年'+icon('chevron-right',14),'inspect')}</div>
     <div class="overview-body">${models.map(({slots,school:s},p)=>`<div>${periods(slots.filter(e=>e.year===entryYear+y)).map(term=>`
-      <div class="overline">${term[0].term} · ${credits(term)} ${s.unit}</div>${term.map(e=>action((e.code?'info':'pick')+':'+p+':'+e.id,esc(e.code?e.code+' '+e.course.zh:'＋ '+e.type+'待选'),e.code?'ov':'ov unfilled')).join('')}`).join('')||'<div class="overline">三年制课程已结束</div>'}</div>`).join('')}</div>`).join('')}
+      <div class="overline">${term[0].term} · ${credits(term)} ${s.unit}</div>${term.map(e=>action((e.code?'info':'pick')+':'+p+':'+e.id,(showGeneral||!general(e)?gradeBadge(s.id,e.code):'')+esc(e.code?e.code+' '+e.course.zh:'＋ '+e.type+'待选'),e.code?'ov '+ratingClass(s.id,e.code):'ov unfilled')).join('')}`).join('')||'<div class="overline">三年制课程已结束</div>'}</div>`).join('')}</div>`).join('')}
     </div>`
 }
 
@@ -130,6 +132,6 @@ export function comparison(models, topic) {
     <div class="overview-head">${models.map(({school:s,track:t},p)=>`<div class="${s.id}"><b>${meta[s.id].name} · ${groups[p].length} 门</b><span>${esc(t.zh)}</span></div>`).join('')}</div>
     ${[0,1,2,3].map(y=>`<div class="between"><h3>Year ${y+1} · ${entryYear+y}</h3>${action('jump:'+y,'编辑本学年'+icon('chevron-right',14),'inspect')}</div>
     <div class="overview-body">${groups.map((list,p)=>`<div class="topic-cell ${models[p].school.id}"><span>${meta[models[p].school.id].name} · ${esc(models[p].track.zh)}</span>${list.filter(e=>e.year===entryYear+y).map(e=>action('info:'+p+':'+e.id,`
-      <span>${e.term}</span><div><b>${e.code}</b> ${esc(e.course.zh)}</div>${icon('info',15)}`,'match-row')).join('')||'<small>'+(models[p].track.plan.length<=y?'本科已结束':'本学年未选此类课')+'</small>'}</div>`).join('')}</div>`).join('')}
+      <span>${e.term}</span><div><b>${e.code}</b> ${gradeBadge(models[p].school.id,e.code)} ${esc(e.course.zh)}</div>${icon('info',15)}`,'match-row '+ratingClass(models[p].school.id,e.code))).join('')||'<small>'+(models[p].track.plan.length<=y?'本科已结束':'本学年未选此类课')+'</small>'}</div>`).join('')}</div>`).join('')}
     </div>`
 }

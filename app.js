@@ -1,15 +1,17 @@
+import {ratingBar,ratingDetail,openRatingSummary} from './rating-ui.js'
+import {ratingColumns,dim} from './ratings.js'
 import {aiPlans} from './ai-plans.js'
-import {routePage} from './ai-page.js'
+import {routePage} from './ai-page.js?v=2027-ratings'
 import schools from './catalogues.js'
 import {areaFit} from './degree.js'
 import {shifted,specialPeriods,timeCode,completedBefore} from './schedule.js'
 import {kindNames,poolNames} from './catalogue.js'
-import {areaButton} from './ui.js'
-import {actualPeriods,sourceLabel,degreeStats,matches,select,optionalPeriods,chooseCourse,coverage,areaDetails,pendingText,placeCourse,searchable,libraryFilters,renderResults} from './directory-ui.js'
+import {areaButton} from './ui.js?v=2027-ratings'
+import {actualPeriods,sourceLabel,degreeStats,matches,select,optionalPeriods,chooseCourse,coverage,areaDetails,pendingText,placeCourse,searchable,libraryFilters,renderResults} from './directory-ui.js?v=2027-ratings'
 import {entryYear,formatTerm,credits,group,choices,level,isChoice,preset,resolve,replace,swap,blockReason,newIssues,proposeChoice} from './engine.js'
 import {fields} from './eligibility.js'
 import {topics} from './topics.js'
-import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js'
+import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js?v=2027-ratings'
 
 
 const catalog = Object.values(schools)
@@ -26,7 +28,7 @@ const undo = [], redo = []
 const create = () => routeMode?aiPlans(schools,matched):catalog.map(s=>preset(s))
 const lookup = plan => resolve(schools[plan.id],plan)
 let plans = create(), year=0, lang='zh', view=0, models=[], saved=true
-let activeColumn=0
+let activeColumn=0, showGeneral=false
 let layers=[], timer
 
 function validatePlans(input,local=false) {
@@ -65,11 +67,12 @@ function load() {
     plans=validatePlans(item.plans,true)
     year=[0,1,2,3].includes(item.year)?item.year:0
     lang=item.lang==='en'?'en':'zh'
+    showGeneral=item.showGeneral===true
   } catch { toast('本地方案不可用，已打开示例方案') }
 }
 function save() {
   try {
-    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang}))
+    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang,showGeneral}))
     saved=true
   } catch { saved=false }
 }
@@ -116,14 +119,19 @@ function render() {
   const panelNav=models.length>1?`<div class="panels-nav">${models.map(({school:s},p)=>action('column:'+p,shortName(models[p]),'pill '+s.id+(p===activeColumn?' current':''),meta[s.id].name+' · '+models[p].track.zh)).join('')}</div>`:''
   const panels = models.map((m,p)=>`<article class="panel ${m.school.id}">
     ${projectTop(m,p)}
-    ${view===0 ? yearPanel(m,p,year,lang) : requirements(m,p)}
+    ${view===0 ? yearPanel(m,p,year,lang,showGeneral) : requirements(m,p)}
     </article>`).join('')
   const focus = view===2 ? '学位要求' : routeMode?'AI 路线副本':'我的选课方案'
   const routeBar=routeMode?`<div class="route-copy"><a href="?compare=ai${matched?'&amp;mode=matched':''}">${icon('arrow-left',15)}返回路线对比</a><span>副本单独保存 · ${matched?'同样选满 AI':'AI 搭配工程课'}</span>${action('resetRoutes','重置副本','inspect')}</div>`:''
   main.innerHTML = routeBar+titleBar(focus,editing)+
-    (view===0 ? years(year,lang) : '<p class="guide">按当前方案对照学位结构、学分分布及进阶条件。不同学校使用各自的学分单位。</p>')+
+    (view===0 ? years(year,lang)+ratingBar(showGeneral) : '<p class="guide">按当前方案对照学位结构、学分分布及进阶条件。不同学校使用各自的学分单位。</p>')+
     flags+panelNav+`<div class="rail count-${models.length} ${view===2?'rules-mode':''}" style="--n:${models.length}">${panels}</div>`+
     `<footer>${icon('info',16)}<div>2027 入学模拟草稿 · 预填示例课表，可点击课程调整。${models.some(m=>m.school.id==='unsw')?' UNSW 自 2028 年起采用双学期。':''} 成绩、审批及未来开课以校方为准。</div>${action('help','使用说明','inspect')}</footer>`
+  if(view===0)$('#rateGeneral').onchange=e=>{
+    showGeneral=e.target.checked
+    render()
+    $('#rateGeneral').focus({preventScroll:true})
+  }
   const rail=$('.rail')
   const first=rail.firstElementChild
   {
@@ -219,6 +227,7 @@ function detail(s,code,p=-1,id=-1) {
     ${m?outline(m,e):'<div class="context">'+name+' · 2027 Handbook</div>'}
     ${courseHeading(code,c)}
     <div class="facts">${e?badge(e.type):''}<span>${c.credit} ${s.unit}</span><span>Level ${c.level||level(code)}</span></div>
+    ${ratingDetail(s.id,code)}
     ${s.id==='melb'?'<p class="subtle">'+esc(sourceLabel(s,c))+(c.quota?' · 名额受限':'')+(c.overseas?' · 境外授课':'')+'</p>':''}
     ${c.blocked?banner('lock-keyhole',esc(c.blocked),'warning'):c.review?banner('circle-alert',esc(c.review),'warning'):''}
     ${c.faculty||c.campus?'<p class="subtle">'+esc([c.faculty,c.campus].filter(Boolean).join(' · '))+'</p>':''}
@@ -242,7 +251,7 @@ function editSlot(m,p,e) {
   if(!code)return pick(m,p,e)
   if(isChoice(slot)) return pick(m,p,e)
   show('调整课程',outline(m,e)+courseHeading(code,c)+banner('lock-keyhole',esc(type)+' · 这门课属于所选路径的固定课程。你可以调整学期，或暂时留空后再补回。')+
-    menu('info:'+p+':'+id,'book-open','课程详情','查看课程内容、先修条件及官方链接')+
+    menu('info:'+p+':'+id,'book-open','课程详情','查看 AI 科研适配度、课程内容、先修及官方链接')+
     menu('swap:'+p+':'+id,'arrow-left-right','调整学期','与其他学期的等学分课程交换位置')+
     menu('clear:'+p+':'+id,'trash-2','暂时移除','保留该课程的位置，标记为待选'))
 }
@@ -602,22 +611,22 @@ function importPlan() {
 }
 
 function csv() {
-  const lines=[['项目','大学','学位代码','学位名称','方向','Year','年份','学期','类别','课程代码','中文课名','Course','学分','单位','先修','先修或同修','最低累计学分','手册链接','需核实','课表冲突','额外条件','资料来源']]
+  const lines=[['项目','大学','学位代码','学位名称','方向','Year','年份','学期','类别','课程代码','中文课名','Course','学分','单位','先修','先修或同修','最低累计学分','手册链接','需核实','课表冲突','额外条件','资料来源','AI 科研适配评级','适配总分','AI 科研选题',...dim]]
   const req=arr=>(arr||[]).map(r=>group(r).join(' / ')).join(' + ')
   models.forEach(({school:s,track:t,slots,issues},i)=>slots.forEach(e=>{
     const c=e.course
-    lines.push([i+1,meta[s.id].name,s.code,s.name,t.zh,e.year-entryYear+1,e.year,e.term,e.type,e.code||'待选',c?.zh,c?.name,c?.credit??0,s.unit,req(c?.pre),req(c?.co),c?.min,c?.url,[c?.note,c?.review,c?.approval,e.year>2027?'未来学期开课待核实':''].filter(Boolean).join(' / '),issues.filter(p=>p.id===e.id || p.id===-1).map(p=>p.reason).join(' / '),c?.requirement,c?.source])
+    lines.push([i+1,meta[s.id].name,s.code,s.name,t.zh,e.year-entryYear+1,e.year,e.term,e.type,e.code||'待选',c?.zh,c?.name,c?.credit??0,s.unit,req(c?.pre),req(c?.co),c?.min,c?.url,[c?.note,c?.review,c?.approval,e.year>2027?'未来学期开课待核实':''].filter(Boolean).join(' / '),issues.filter(p=>p.id===e.id || p.id===-1).map(p=>p.reason).join(' / '),c?.requirement,c?.source,...ratingColumns(s.id,e.code)])
   }))
   downloadTable(lines,routeMode?'CourseMap-AI-'+(matched?'matched':'engineering')+'-2027.csv':'CourseMap-2027.csv')
 }
 function exportCatalogue(){
-  const lines=[['项目','代码','课程名称','中文参考名','学分','单位','候选类别','校区','2027 教学期','资料状态','限制与待核实事项','先修','同修','互斥','最低学分','附加要求','Handbook','改编数据许可']]
+  const lines=[['项目','代码','课程名称','中文参考名','学分','单位','候选类别','校区','2027 教学期','资料状态','限制与待核实事项','先修','同修','互斥','最低学分','附加要求','Handbook','改编数据许可','AI 科研适配评级','适配总分','AI 科研选题',...dim]]
   const req=arr=>(arr||[]).map(r=>group(r).join(' / ')).join(' + ')
   for(const [code,c,s] of criteria.rows){
     lines.push([s.code,code,c.name,c.zh===c.name?'':c.zh,c.credit,s.unit,c.pools.map(k=>poolNames[k]).join(' / '),c.campus,
       c.periods||actualPeriods(s,c).join(' / '),sourceLabel(s,c),[c.blocked,c.review,c.approval,c.note].filter(Boolean).join(' '),
       req(c.pre),req(c.co),c.exclude?.join(' / '),c.min,c.requirement,c.url,
-      s.id==='melb'?'部分译名、摘要、待核实条件改编自 © PickMySubjects contributors · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · https://github.com/pickmysubjects/pickmysubjects.github.io':''])
+      s.id==='melb'?'部分译名、摘要、待核实条件改编自 © PickMySubjects contributors · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · https://github.com/pickmysubjects/pickmysubjects.github.io':'',...ratingColumns(s.id,code)])
   }
   downloadTable(lines,'CourseMap-2027-catalogue.csv')
 }
@@ -645,6 +654,7 @@ document.addEventListener('click',e=>{
   const [cmd,x,y,z]=btn.dataset.act.split(':')
   const p=Number(x), id=Number(y)
   const m=models[p], slot=m&&findEntry(m,id)
+  if(cmd==='edit'&&e.target.closest('.ai-grade'))return detail(m.school,slot.code,p,id)
   switch(cmd) {
     case 'close':return close()
     case 'back':return goBack()
@@ -657,6 +667,12 @@ document.addEventListener('click',e=>{
       return
     }
     case 'help':return help()
+    case 'researchCourses':
+      Object.assign(criteria,{query:'',school:'',pool:'',level:'',state:'research'})
+      view=1
+      render()
+      return resetView()
+    case 'ratingSummary':return openRatingSummary(show,models,year===3?4:3)
     case 'resetRoutes':return confirmAction('重置这一组 AI 路线副本？','<p>将恢复这三条路线的示例课表。三校主页与另一组 AI 选修副本不受影响。</p>','确认重置',()=>push(create(),'已恢复路线副本'))
     case 'jump':
     case 'year':close();view=0;year=p;render();return resetView()
@@ -702,7 +718,7 @@ document.addEventListener('click',e=>{
     }
     case 'course':return detail(schools[x],y)
     case 'degree':return show(meta[m.school.id].name+' · 学位要求',requirements(m,p))
-    case 'all':return show('四年总览',overview(models),{wide:true,buttons:action('compare:0',icon('arrow-left-right',16)+'按课程领域对标','btn white')})
+    case 'all':return show('四年总览',overview(models,showGeneral),{wide:true,buttons:action('compare:0',icon('arrow-left-right',16)+'按课程领域对标','btn white')})
     case 'compare':return compare(p)
     case 'issues':return show('选课冲突',models.map((a,i)=>a.issues.length?outline(a)+problemList(a.issues,i):'').join(''))
     case 'marks':return markDialog(m,p)
@@ -748,11 +764,11 @@ document.addEventListener('keydown',e=>{
 function openLinkedDirectory(){
   const query=new URLSearchParams(location.search)
   const school=query.get('library')
-  if(!school||!Object.hasOwn(schools,school)||location.hash.startsWith('#plan='))return
-  criteria.school=school
+  if((school!=='all'&&!Object.hasOwn(schools,school))||location.hash.startsWith('#plan='))return
+  criteria.school=school==='all'?'':school
   const state=query.get('state'),pool=query.get('pool')
   if(Object.hasOwn(poolNames,pool))criteria.pool=pool
-  if(['open','review','notOffered','blocked','unverified','official'].includes(state))criteria.state=state
+  if(['open','review','notOffered','blocked','unverified','official','rated','research'].includes(state))criteria.state=state
   view=1
 }
 if(!reading){
