@@ -1,5 +1,5 @@
 import {gradeBadge,ratingClass,ratingFor} from './ratings.js'
-import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js?v=2027-ratings'
+import {icon,meta,action,ib,esc,banner,link,field,stamp} from './ui.js?v=2027-anu'
 import {kindNames,poolNames,courseStatus} from './catalogue.js'
 import {allocate,areaFit} from './degree.js'
 import {proposeChoice,choiceConflict,blockReason,choices,formatTerm,resolve} from './engine.js'
@@ -20,7 +20,7 @@ const levels=[['1','Level 1'],['2','Level 2'],['3','Level 3'],['4','Level 4+'],[
 export const searchable=schools=>schools.flatMap(s=>Object.entries(s.courses).map(([code,c])=>[code,c,s]))
 const ratingFilters=[['rated','已评 AI 适配度'],['research','金边科研课']]
 export const libraryFilters=list=>`<div class="filters library-filters">${field('search','课程代码、课程名、院系或校区')}
-  ${select('schoolFilter','三所大学',Object.entries(meta).map(([id,m])=>[id,m.name]))}
+  ${select('schoolFilter','全部大学',Object.entries(meta).map(([id,m])=>[id,m.name]))}
   ${select('poolFilter','全部类别',poolsFor(list))}
   ${select('levelFilter','全部级别',levels)}
   ${select('stateFilter','全部记录',[...ratingFilters,['open','有候选位置'],['official','已读取单科页'],['unverified','未核对单科页'],['review','需人工核实'],['notOffered','2027 未开课'],['blocked','仅供查阅']])}
@@ -53,7 +53,8 @@ export function renderResults(list,criteria,reset=true) {
       const pending=filtered.filter(([,c])=>c.source!=='handbook'&&c.source!=='listing').length
       const listing=filtered.length-checked-pending
       scope.textContent='已核单科页 '+checked+' 门 · 待核 '+pending+' 门'+(listing?' · 仅目录 '+listing+' 门':'')+'。待核科目仅作草稿。'
-    }else scope.textContent='含其他校区、学位和停开科目。点开课程可检查能否选入课表。'
+    }else if(school==='anu')scope.textContent='收录进阶理学荣誉学士计算机主修的 AI 科研路线与相关替换课。科研项目以获批为前提。'
+    else scope.textContent='含其他校区、学位和停开科目。点开课程可检查能否选入课表。'
   }
   const rows=filtered.slice(0,criteria.limit).map(([code,c,s])=>{
     const info=meta[s.id]

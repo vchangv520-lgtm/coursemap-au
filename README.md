@@ -6,31 +6,41 @@
 
 ## AI 科研适配度
 
-[查看 113 门已评课程](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=rated) · [查看 7 门金边科研课](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=research) · [推荐课表与评分依据](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html)
+[查看 171 门已评课程](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=rated) · [查看 11 门金边科研课](https://vchangv520-lgtm.github.io/coursemap-au/?library=all&state=research) · [推荐课表与评分依据](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html)
 
 普通课表上点字母可看五项分数与考核依据，点课名仍可编辑。默认隐藏广度和通识的评分。金边表示有机会申请 AI 研究选题，分数按获批情景估算，需另核对导师、名额与资格。评级衡量课程与 AI 研究岗和博士申请的契合程度，不代表校方成绩。
 
-- 「评分结算」按当前各栏实际选课和本校学分加权。三年版取前三年，四年版只统计新南和 Monash。未评分课程单列，可另选剔除广度和通识。
-- 「推荐课表」单独展示 87 门课的规划示例。数据在 `data/ratings.js`，另收录默认方案和 AI 路线的 26 门课。两页共用 `ratings.js` 的权重、分档和学校与课号对应关系。
+- 「评分结算」按当前各栏实际选课和本校学分加权。三年版取前三年，四年版统计新南、Monash 和 ANU。未评分课程单列，可另选剔除广度和通识。
+- 「推荐课表」单独展示 116 门课的规划示例。数据在 `data/ratings.js`，另收录默认方案、AI 路线和替换选项的 55 门课。两页共用 `ratings.js` 的权重、分档和学校与课号对应关系。
+
+### ANU 计算机科学主修
+
+[打开 ANU 方案](https://vchangv520-lgtm.github.io/coursemap-au/?school=anu) · [逐门评分](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html?school=anu) · [前三年结算](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html#result) · [四年结算](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html?years=4#result)
+
+AI 科研是为计算机科学主修设计的选课组合。前三年 144 units，包含独立申请的两个科学项目 SCNC2021、SCNC3021 和计算机个人项目 COMP3740。科学项目按运用 AI 处理科学问题估分。第四年 48 units，COMP4550 在相邻两个学期各计 12 units，评分表汇总为一个 24 units 的项目。
+
+普通页和评分页共用 `data/anu-plan.js` 的排课及 `data/anu-courses.js` 的评分。选课检查默认满足高中数学背景、成绩要求和学院审批。可填成绩模拟每半学年 70% 及相关非一级课程最高 36 units 加权均分 70% 的要求。2028 年以后的学期依据 2027 年开课情况推演。
 
 ## AI 与计算机科学的四年对比
 
-[并排看三条路线](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai) · [新南两栏都选满 AI](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai&mode=matched) · [按内容查看学分](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai#mix)
+[并排看四条路线](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai) · [新南两栏都选满 AI](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai&mode=matched) · [按内容查看学分](https://vchangv520-lgtm.github.io/coursemap-au/?compare=ai#mix)
 
 - 新南 3779 计算机科学方向用 60 UOC 计算与高阶选修，加 6 UOC 自由选修，覆盖 COMP3411 和 10 门 AI 指定选修。人工智能方向默认保留网络、大数据、数据服务三门工程课，可切换到同一份 11 门清单。这些是自拟选修组合，按两份 2027 T1 过渡表规划共同核心及论文。两栏分别对照课程代码、教学期和学分归类。
 - Monash C3002 按 Clayton 校内项目路线搭配 CPSC-MAJ。MAT1003 和 FIT2115 同时满足主修要求，另修六门主修课。剩余 12 cp 安排 FIT2119 和 FIT3155。选课前须确认学院承认的先修替代和后续开课。
+- ANU ASCAD 按 48 units 计算机主修和 48 units 计算机荣誉年编排，项目和论文的 AI 选题需落实导师与审批。
 - “分布”按主要内容单独分类，点击可核对每门课。打印为七页，包含四年课表、对照说明、规则和手册链接。点“模拟换课”进入独立副本。主页和两种搭配的修改各自保存。
-- 方案和对照逻辑在 `ai-plans.js`，演示页在 `ai-page.js` 和 `ai-page.css`。运行 `node --test scripts/ai-plans.test.js` 检查先修、成绩、学分归类、选修替换与三栏一致性。
+- 方案和对照逻辑在 `ai-plans.js`，演示页在 `ai-page.js` 和 `ai-page.css`。运行 `node --test scripts/ai-plans.test.js` 检查先修、成绩、学分归类、选修替换与四栏一致性。
 
 ## 课程目录
 
-2026 年 12 月 26 日整理。以下为 2027 Handbook 的记录范围。停开、外校区、外学位条目可供查阅。候选包含需确认资格的课程，分类之间可重叠。各类数量、规则来源和更新进度在「课程库 → 收录范围与来源」可查。选择「未核对单科页」可单独检查尚缺完整官方条件的科目。「导出筛选结果」可将当前匹配的所有科目连同条件、待核实事项及官方链接下载为 CSV。
+以下为 2027 Handbook 的记录范围。停开、外校区、外学位条目可供查阅。候选包含需确认资格的课程，分类之间可重叠。各类数量、规则来源和更新进度在「课程库 → 收录范围与来源」可查。选择「未核对单科页」可单独检查尚缺完整官方条件的科目。「导出筛选结果」可将当前匹配的所有科目连同条件、待核实事项及官方链接下载为 CSV。
 
 | 学位 | 目录与方向 | 模拟结构 |
 | --- | --- | --- |
 | [Monash C3002](https://handbook.monash.edu/2027/courses/C3002) | 5,384 条单科记录。103 个主修、128 个辅修、27 个扩展主修，含分支和受限方向 | 192 cp，人工智能算法与模型，项目或 IBL。48 cp 自由选修 |
 | [UNSW 3779](https://www.handbook.unsw.edu.au/undergraduate/programs/2027/3779) | 3,340 条本科记录及 5 门理论方向获批替代课。人工智能、计算机科学、理论计算机科学、安全工程四个方向及 MATHC2 数学辅修 | 192 UOC，2027 年 T1 至 T3，[2028 年起两个主学期](https://www.unsw.edu.au/academic-calendar-transition/faqs) |
 | [墨大 B-SCI](https://handbook.unimelb.edu.au/2027/courses/b-sci/course-structure) | [46 个主修、8 个专项](https://handbook.unimelb.edu.au/2027/courses/b-sci/majors-minors-specialisations)，[364 条理科科目](https://handbook.unimelb.edu.au/2027/components/b-sci-stdopt-1/course-structure)、[971 条广度课](https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027)，另有 SCIE10005 | 300 分，1 个主修，最多 1 个本科专项。可只保留必修，从自选课表开始 |
+| [ANU ASCAD](https://programsandcourses.anu.edu.au/2027/program/ASCAD) | [计算机科学主修](https://programsandcourses.anu.edu.au/2027/major/CSCI-MAJ) 与 [计算机科学荣誉年](https://programsandcourses.anu.edu.au/2027/specialisation/COMP-HSPC) 相关的 58 门课程 | 192 units，29 门推荐课与 29 门替换选项 |
 
 ### 墨大单科核对进度
 

@@ -1,6 +1,14 @@
 // Optional scenario inputs. Unspecified marks model a successful pathway.
 // Only explicit grade-sensitive enrolment checks are represented here.
 export const fields = {
+  anu:[
+    ['periodWam','最低半学年 WAM','每半学年须在学位指定课程中保持至少 70%。填写各期中最低的 WAM。'],
+    ['cognateWam','相关课程最高 36 units 的 WAM','荣誉年要求非一级的相关课程最高 36 units 加权平均分至少 70%。'],
+    ['MATH1115','MATH1115','修 MATH1116 需至少 60 分。'],
+    ['MATH1116','MATH1116','修 MATH2320 或 MATH2322 需至少 60 分。'],
+    ...['MATH2320','MATH3511','MATH2305'].map(code=>[code,code,'用于 MATH3512 的先修路径时需至少 60 分。']),
+    ...['MATH1013','MATH1014'].map(code=>[code,code,'用于数学证明课或特殊同修条件。'])
+  ],
   monash:[
     ['wam','平均成绩','荣誉路径须保持至少 70%'],
     ['methods','VCE Mathematical Methods 3/4','未修填 0。MAT1830 等科目采用 25 分门槛，须结合 Specialist 路径。',50],
@@ -46,6 +54,12 @@ export function checkMarks({id,marks={}},entries) {
   const warn=(code,field,reason)=>{
     const item=find(code)
     if(!code || item)issues.push({id:item?.id??-1,key:'marks/'+field+'/'+code,reason,code,marks:true})
+  }
+  if(id==='anu'){
+    if(low('periodWam',70))warn('','periodWam','ASCAD 各半学年指定课程的 WAM 须达到 70%。')
+    if(low('cognateWam',70))warn('','cognateWam','进入 CS 荣誉年要求相关非一级课程最高 36 units 的 WAM 至少 70%。')
+    if(find('MATH1115')&&low('MATH1115',60))warn('MATH1116','MATH1115','MATH1115 需至少 60 分。')
+    if(find('MATH1116')&&low('MATH1116',60))for(const code of ['MATH2320','MATH2322'])warn(code,'MATH1116','MATH1116 需至少 60 分。其他路径请另行核实。')
   }
   if(id==='monash' && low('wam',70))warn('','wam','C3002 荣誉路径须维持至少 70% 的平均成绩。')
   if(id==='unsw') {

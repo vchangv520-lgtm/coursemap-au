@@ -2,6 +2,7 @@ import {general,gradeBadge,ratingClass,ratingLabel} from './ratings.js'
 import {entryYear, credits, formatTerm, periods, isChoice} from './engine.js'
 
 export const meta = {
+  anu: {name:'ANU', cn:'澳大利亚国立大学', degree:'进阶理学荣誉学士', tag:'BSc Advanced', label:'主修方向', guide:'计算机科学主修，按 AI 科研目标搭配数学、统计、独立课题和计算机科学荣誉年。可在课表中换选收录的相关课程。'},
   monash: {name:'Monash', cn:'蒙纳士大学', degree:'人工智能高级荣誉学士', tag:'BAI Advanced', label:'修读方案', guide:'人工智能算法与模型为固定方向。实践项目、获批的 IBL 实习和选修主修会改变课程安排。'},
   unsw: {name:'UNSW', cn:'新南威尔士大学', degree:'高级计算机科学荣誉学士', tag:'Advanced CS', label:'专业方向', guide:'从四个 Specialisation 中选择一个。2027 年按 T1、T2、T3 修读，2028 年起按 Flex-Semester 的两个常规学期规划。'},
   melb: {name:'UniMelb', cn:'墨尔本大学', degree:'理学学士', tag:'BSc', label:'主修方向', guide:'选一个 Major，另可添加一个本科专项。可以从目录自选，也可以加载预排示例后调整。'}
@@ -39,7 +40,7 @@ export function years(y, lang) {
     <span class="divider"></span><div class="toggle">${action('lang:zh','中文',lang==='zh'?'on':'')}${action('lang:en','EN',lang==='en'?'on':'')}</div></div></div>`
 }
 
-export const areaButton=s=>s.id==='melb'?'主修与专项目录':s.id==='monash'?'主修与辅修目录':'数学辅修'
+export const areaButton=s=>s.id==='anu'?'计算机主修要求':s.id==='melb'?'主修与专项目录':s.id==='monash'?'主修与辅修目录':'数学辅修'
 export function projectTop(m,p) {
   const {school:s,track:t} = m, info = meta[s.id]
   return `<div class="campus">

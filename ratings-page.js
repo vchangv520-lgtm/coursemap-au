@@ -5,7 +5,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&
 const web=(url,title)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(title)} ↗</a>`
 const paths={list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',scale:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4M13 4h4v4h-4zM6 10h4v4H6zM13 16h4v4h-4z',chart:'M4 4v16h17M8 15v-4m5 4V5m5 10V8',sort:'M5 3v17m-3-3 3 3 3-3M11 5h10m-10 6h7m-7 6h4',down:'m6 9 6 6 6-6',right:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',star:'M12 1c0 7 4 11 11 11-7 0-11 4-11 11 0-7-4-11-11-11 7 0 11-4 11-11Z',tick:'m4 12 5 5L20 6',download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',book:'M12 6c-2-2-6-2-10-2v15c4 0 8 0 10 2 2-2 6-2 10-2V4c-4 0-8 0-10 2Zm0 0v15'}
 const icon=k=>`<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`
-const schools={unsw:['UNSW','新南威尔士大学','Advanced CS · AI','3779 · AI','#ffdf76','#503608','M5 24 14 7l9 17M8 19h12M4 27h21M21 7v6m-3-3h6'],monash:['Monash','莫纳什大学','AI Advanced','C3002 · AI','#dcecff','#0952a8','M4 24V6l11 13L26 6v18M9 24V17l6 7 6-7v7'],melb:['墨大','墨尔本大学','Computing & Software Systems','BSc · CSS','#e2e4fa','#273891','M4 7c5-2 8 0 11 3 3-3 6-5 11-3v16c-4-2-8-2-11 1-3-3-7-3-11-1zM15 10v14M8 11l3 1m-3 3 3 1M22 11l-3 1m3 3-3 1']}
+const schools={anu:['ANU','澳大利亚国立大学','BSc Advanced · CS','ASCAD · CS','#d9f3ed','#106452','M3 22h24M4 20q1-11 11-11t11 11zM8 20q1-9 7-11 6 2 7 11M15 9v11M12 6h6'],unsw:['UNSW','新南威尔士大学','Advanced CS · AI','3779 · AI','#ffdf76','#503608','M5 24 14 7l9 17M8 19h12M4 27h21M21 7v6m-3-3h6'],monash:['Monash','莫纳什大学','AI Advanced','C3002 · AI','#dcecff','#0952a8','M4 24V6l11 13L26 6v18M9 24V17l6 7 6-7v7'],melb:['墨大','墨尔本大学','Computing & Software Systems','BSc · CSS','#e2e4fa','#273891','M4 7c5-2 8 0 11 3 3-3 6-5 11-3v16c-4-2-8-2-11 1-3-3-7-3-11-1zM15 10v14M8 11l3 1m-3 3 3 1M22 11l-3 1m3 3-3 1']}
 const names=s=>schools[s.id],short=s=>names(s)[0]
 const seal=s=>`<span aria-hidden="true" class="seal" style="--u:${names(s)[4]};--v:${names(s)[5]}"><svg viewBox="0 0 30 30"><path d="${names(s)[6]}" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
 const colors=[['#006250','#c9f4e8'],['#006653','#d7f5ed'],['#006356','#e5f7f1'],['#1e50aa','#dfebff'],['#305496','#e9f0fe'],['#3d5691','#eef3fb'],['#595888','#ebe9fc'],['#626487','#eeeff8'],['#5f647f','#f1f2f7'],['#6a5c4f','#f4eee6']]
@@ -16,7 +16,8 @@ const mean=(a,f=score)=>Math.round(sum(a,c=>f(c)*c.credit)*100/credits(a))/100
 const pc=(v,t)=>t?(Math.round(v*1000/t)/10).toFixed(1)+'%':'—'
 const perc=(a,fn)=>pc(credits(a.filter(fn)),credits(a))
 const currentView=()=>['#method','#result'].includes(location.hash)?location.hash.slice(1):'courses'
-const state={view:currentView(),id:'unsw',sort:'all',breadth:false,open:new Set(),years:3,omit:false,drill:'',prior:'courses'}
+const initial=new URLSearchParams(location.search)
+const state={view:currentView(),id:db.find(s=>s.id===initial.get('school'))?.id||'unsw',sort:'all',breadth:false,open:new Set(),years:initial.get('years')==='4'?4:3,omit:false,drill:'',prior:'courses'}
 const selected=()=>db.find(x=>x.id===state.id)
 const data=()=>db.filter(s=>s.years>=state.years).map(s=>({...s,rows:s.courses.filter(c=>c.year<=state.years&&(!state.omit||!general(c)))}))
 const check=(id,label,on)=>`<label class="check"><input type="checkbox" id="${id}" ${on?'checked':''}><span class="rail"></span>${label}</label>`
@@ -43,7 +44,7 @@ function breakdown(c){
 function row(c,s){
  const key=courseKey(s,c),opened=state.open.has(key),tags=`${c.research?goldLabel(c.research===2?'AI 科研':'AI 选题需批准'):''}${c.confidence==='低'?'<span class="confidence">证据有限</span>':''}`
  const meters=c.scores.map((v,i)=>`<span class="val ${v>=8.5?'strong':v<5?'faint':''}" aria-label="${dim[i]} ${v} 分">${v}<span class="meter"><i style="width:${v*10}%"></i></span></span>`).join('')
- return `<div class="item ${c.research?'gold':''} ${opened?'open':''}" id="${key}"><button class="grid row" data-course="${key}" aria-expanded="${opened}"><span class="coltitle"><span class="cname">${esc(c.cn)}${tags}</span><span class="meta"><span class="code">${c.code}</span>· ${esc(c.type)} · ${esc(c.field)}${c.term?" · S"+c.term:""} <span class="onlymobile creditmini">· ${c.credit} ${s.unit}</span></span></span>
+ return `<div class="item ${c.research?'gold':''} ${opened?'open':''}" id="${key}"><button class="grid row" data-course="${key}" aria-expanded="${opened}"><span class="coltitle"><span class="cname">${esc(c.cn)}${tags}</span><span class="meta"><span class="code">${c.code}</span>· ${esc(c.type)} · ${esc(c.field)}${c.term?" · S"+[c.term].flat().join(" + S"):""} <span class="onlymobile creditmini">· ${c.credit} ${s.unit}</span></span></span>
  <span class="credit">${c.credit}</span>${meters}<span class="tscore">${score(c).toFixed(2)}</span><span>${mark(tier(c))}</span><span class="arrow">${icon('down')}</span>
  <span class="onlymobile mobileVals" aria-hidden="true">${c.scores.map((n,i)=>`<span class="mobileVal">${tiny[i]} <b>${n}</b></span>`).join('')}</span></button>${opened?breakdown(c):''}</div>`
 }
@@ -62,11 +63,11 @@ function coursePage(){
    return `<div class="year">${label}<small>${list.length} 门 · ${credits(list)} ${s.unit}</small><span class="rhs">${num?goldLabel('科研 '+credits(list.filter(c=>c.research))+' '+s.unit):''}</span></div>${sel.map(c=>row(c,s)).join('')}${!state.breadth&&broad.length?masked(broad,s):''}`
  }).join('')
  return `${header('2027　/　科研推荐课表 · 独立于自选方案','AI 科研课程评分','面向美国科技公司 AI 研究岗与顶尖 AI 博士项目 · 点击课程查看依据、先修条件和分数构成',exportBtn())}
- <div class="schools">${tabs}</div>${plan(s)}
+ <div class="schools" style="--n:${db.length}">${tabs}</div>${plan(s)}
  <div class="toolbar headline"><div class="wrap"><h2>课程明细</h2>${goldLabel('金边为 AI 科研选题，需确认导师与题目')}</div>
  <div class="wrap">${state.sort!=='research'&&rows.some(general)?check('breadth',s.id==='melb'?'显示广度':'显示通识',state.breadth):''}<label class="sort">${icon('sort')}<select aria-label="课程排列方式" id="order">${[['all','按年级'],['score','总分从高到低'],['area','按学科'],['research','只看 AI 科研']].map(([id,t])=>`<option value="${id}" ${state.sort===id?'selected':''}>${t}</option>`).join('')}</select></label></div></div>
  <div class="sheet"><div class="grid thead"><span>课程名称 <small>代码 · 类别 · 学科</small></span><span>学分<small>${s.unit}</small></span>${dim.map((x,i)=>`<span>${x}<small>${weights[i]}%</small></span>`).join('')}<span>总分<small>满分 100</small></span><span>评级</span><span></span></div>${groups}</div>
- <div class="foot headline"><span class="sub">每项满分 10 分。${state.sort==='research'?'只列可独立开展 AI 选题的研究课。':'低分课仍可能是必修或后续课程的先修。'}${s.id==='monash'?'C3002 的研究安排以手册为准，学分结构与早期进度图有差异。':''}${s.id==='melb'?'已核对 2027 官方全文。建议学期按 2027 开课信息推演。':''}</span><div class="wrap">${exportBtn()}<button class="action primary" data-view="result">结算学分 ${icon('right')}</button></div></div>`
+ <div class="foot headline"><span class="sub">每项满分 10 分。${state.sort==='research'?'只列可独立开展 AI 选题的研究课。':'低分课仍可能是必修或后续课程的先修。'}${s.id==='monash'?'C3002 的研究安排以手册为准，学分结构与早期进度图有差异。':''}${s.id==='melb'?'已核对 2027 官方全文。建议学期按 2027 开课信息推演。':''}${s.id==='anu'?'COMP4550 两学期合并为一项 24 units 的研究。合班课按本科代码计分。':''}</span><div class="wrap">${exportBtn()}<button class="action primary" data-view="result">结算学分 ${icon('right')}</button></div></div>`
 }
 
 
@@ -95,13 +96,13 @@ function tableResult(sch,byGrade){
 }
 function report(){
  const sch=data(),k=state.years
- const yr=k===3?'三校均只取前 3 年。墨大覆盖完整 BSc，新南和 Monash 仅作前三年阶段比较，不代表满足提前毕业条件。':'新南、Monash 各取完整 4 年，含荣誉研究。墨大 CSS 的三年制 BSc 不参与本轮。'
- const creditInfo='新南 48 UOC、Monash 48 cp、墨大 100 pt 各对应一年标准全日制学习量。跨校比较请看占比。'
+ const yr=k===3?'四校均取前 3 年。墨大覆盖完整 BSc，UNSW、Monash 和 ANU 只比较前三年的进度，毕业还需完成荣誉年。':'UNSW、Monash 和 ANU 统计完整 4 年，含荣誉研究。墨大 CSS 的三年制 BSc 不参与本轮。'
+ const creditInfo='UNSW 48 UOC、Monash 48 cp、ANU 48 units、墨大 100 pt 各对应一年标准全日制学习量。跨校比较请看占比。'
  const researchNote=`${sch.map(s=>`${short(s)} ${researchCount(s.rows).map(c=>c.code).join('、')||'本阶段没有单列独立研究课'}`).join('　/　')}。`
- const note=k===3?'墨大两项选题和新南研究选修都依赖批准。Monash 的团队实践课有应用价值，未计入独立科研。':'新南 COMP4940 和 COMP4941 为同一论文的两段。Monash FIT4045 和 FIT4046 同样是连续研究。分段按学分加总，不代表多篇论文。'
+ const note=k===3?'墨大和新南的研究选修，以及 ANU 的科学研究项目和计算机个人项目均需批准。Monash 的团队实践课有应用价值，未计入独立科研。':'新南 COMP4940 和 COMP4941 为同一论文的两段。Monash FIT4045 和 FIT4046 同样是连续研究。ANU 的 COMP4550 连续两学期各 12 units，合并为一项 24 units 的研究。各项目按学分加总。'
  return `${header('推荐课表结算　/　'+k+' 年','学分与等级分布',yr,exportBtn())}
- <div class="toolbar headline"><div class="switch">${[3,4].map(n=>`<button aria-pressed="${k===n}" data-years="${n}">${n===3?'三年版 · 3 校':'四年版 · 2 校'}</button>`).join('')}</div>${check('omit','剔除广度与通识',state.omit)}</div>
- <div class="multi" style="--n:${sch.length}">${sch.map(resultStat).join('')}</div>
+ <div class="toolbar headline"><div class="switch">${[3,4].map(n=>`<button aria-pressed="${k===n}" data-years="${n}">${n===3?'三年版':'四年版'} · ${db.filter(s=>s.years>=n).length} 校</button>`).join('')}</div>${check('omit','剔除广度与通识',state.omit)}</div>
+ <div class="multi n-${sch.length}" style="--n:${sch.length}">${sch.map(resultStat).join('')}</div>
  <div class="headline" style="margin-top:12px"><div class="legend">${['A 档 ≥ 80','B 档 65–＜80','C 档 50–＜65','D 档 ＜ 50'].map((t,i)=>`<span><i class="dot" style="background:${bandColors[i]}"></i>${t}</span>`).join('')}</div><span class="sub">${state.omit?'已剔除广度、通识，分母同步调整':'含广度、通识，课程页显示开关不改变结算'}</span></div>
  <section class="panel"><h3>每个等级有多少学分</h3><p class="sub">${creditInfo} 点击蓝色学分数查看对应课程。横线表示 0。</p>${tableResult(sch,true)}</section>
  <section class="panel"><h3>学分投入了哪些学科</h3><p class="sub">每课只归入一个主学科。“研究”含方法课，金边只标可实际开展 AI 课题的课程。</p>${tableResult(sch,false)}</section>
@@ -112,10 +113,11 @@ function report(){
  <tr><td>不计金边 / 100</td>${sch.map(s=>`<td>${mean(s.rows.filter(c=>!c.research)).toFixed(2)}</td>`).join('')}</tr></tbody></table>
  <div class="lightnote">${goldLabel('按获批 AI 课题估算')}　${researchNote} ${note}</div><p class="sub">均分按每门课总分乘本校学分后求和，再除以计入学分。各档独立四舍五入。小幅分差可能随选修、题目与证据变化，不能据此推断就业或录取差距。</p></section>
  <section class="panel"><h3>如何用这份比较选方向</h3>
- ${k===3?`<p><b>偏模型训练与实现　</b>Monash 第二年就安排 FIT2112 深度学习，接着是生成式 AI 与强化学习。适合尽早做模型实验，申请博士还要争取有导师评价的独立研究。</p>
+ ${k===3?`<p><b>偏数学与早期科研　</b>ANU 大二修人工智能和机器学习，尝试用 AI 研究科学问题。大三的 COMP3740 另申请计算机个人项目。两门科学研究项目和个人项目都需要单独落实导师与题目。</p>
+ <p><b>偏模型训练与实现　</b>Monash 第二年就安排 FIT2112 深度学习，接着是生成式 AI 与强化学习。适合尽早做模型实验，申请博士还要争取有导师评价的独立研究。</p>
  <p><b>偏算法、统计与系统　</b>新南的路线把算法设计、统计和优化接到机器学习与操作系统。若想大三做 COMP3901，要提前准备相关课程成绩并联系导师。</p>
- <p><b>偏早期独立课题　</b>墨大两门金边合计 25 pt，均需批准。两门都能做 AI 时，建议让第一门验证方法，第二门针对不同问题设计独立实验。若拿不到选题，需另找科研机会。</p>`:`<p><b>看独立研究的时间　</b>新南大四论文占 18/48 UOC，外加前三年的条件性选修。Monash 大四独立项目占 12/48 cp，同时还有 6 cp 研究方法和两个专业实践项目，后者独立列为工程。</p>
- <p><b>看准备做什么研究　</b>本方案中，新南用概率模型、计算机视觉和推荐系统支持论文。Monash 用并行计算、仿真和数理统计配合研究。申请前应再比较导师正在做的题目、可用算力及参与实验的周期。</p>`}
+ <p><b>偏早期独立课题　</b>墨大两门金边合计 25 pt，均需批准。两门都能做 AI 时，建议让第一门验证方法，第二门针对不同问题设计独立实验。若拿不到选题，需另找科研机会。</p>`:`<p><b>看独立研究的时间　</b>ANU 的 COMP4550 占荣誉年 24/48 units，另有 6 units 研究方法和 18 units 高阶计算机选修。新南大四论文占 18/48 UOC，外加前三年的条件性选修。Monash 大四独立项目占 12/48 cp，同时还有 6 cp 研究方法和两个专业实践项目，后者独立列为工程。</p>
+ <p><b>看准备做什么研究　</b>ANU 用统计机器学习、自然语言处理和 AI 高级专题配合论文。新南用概率模型、计算机视觉和推荐系统支持论文。Monash 用并行计算、仿真和数理统计配合研究。申请前应再比较导师正在做的题目、可用算力及参与实验的周期。</p>`}
  <p class="sub">对两个目标都实用的成果包括可复现代码、清楚的基线、失败分析和能说明个人贡献的研究报告。课程表无法衡量导师的实际投入。</p></section>
  <section class="panel"><h3>培养方案与待核对项</h3>${sch.map(s=>`<p class="sub"><b>${short(s)}　</b>${esc(s.risk)}</p>`).join('')}</section>
  <div class="foot headline"><button class="action outline" data-view="courses">${icon('back')}回到课程评分</button>${exportBtn()}</div>`
@@ -129,7 +131,7 @@ const rubric=[
 ]
 function method(){
  return `${header('方法　/　2027 入学','评分标准与证据','五项均为 0–10 分，最小步长 0.5。适配度和长期价值合占 55%。')}
- <section class="panel" style="margin-top:0"><h3>如何评价一门课</h3><p class="sub">这是根据三校公开课程内容做的判断。权重由本次选择目标确定，三校采用同一把尺，不将学校声望、学费、给分难度或学生满意度纳入。</p>
+ <section class="panel" style="margin-top:0"><h3>如何评价一门课</h3><p class="sub">依据各校公开的课程内容和考核方式判断。四校采用相同权重，不将学校声望、学费、给分难度或学生满意度纳入。</p>
  <table class="rubric"><thead><tr><th>权重</th><th>衡量内容</th><th>校准依据</th><th>判断要点</th></tr></thead><tbody>${rubric.map((r,i)=>`<tr><td><b>${weights[i]}%</b></td><td><b>${dim[i]}</b><p>${r[0]}</p></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
  <p class="sub" style="margin-top:12px">各维度低于 3 分表示几乎没有对应训练。总分为各项原分乘权重百分数之和的 10 倍。按未取整的总分评级，不对名额或各校成绩分布做强制调整。</p>
  <div class="ruler">${min.map((m,i)=>`<div>${mark(i)}<span class="sub">${i===9?'＜50':'≥'+m}</span></div>`).join('')}</div>
@@ -163,7 +165,13 @@ function csv(){
 }
 window.addEventListener('hashchange',()=>{state.view=currentView();draw();jumpTop()})
 function draw(){
- if(state.view!==currentView())history.replaceState(null,'',state.view==='courses'?location.pathname:'#'+state.view)
+ const target=new URL(location.href)
+ target.hash=state.view==='courses'?'':state.view
+ if(state.id!=='unsw')target.searchParams.set('school',state.id)
+ else target.searchParams.delete('school')
+ if(state.years===4)target.searchParams.set('years','4')
+ else target.searchParams.delete('years')
+ if(target.href!==location.href&&location.protocol!=='file:')history.replaceState(null,'',target)
  $('#nav').innerHTML=nav();$('#page').innerHTML=state.view==='courses'?coursePage():state.view==='method'?method():report()
 }
 document.addEventListener('click',e=>{

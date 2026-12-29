@@ -18,7 +18,8 @@ test('each rating matches one handbook course and extras stay outside reference 
     assert.equal(new Set(rows.map(c=>c.code)).size,rows.length)
     for(const c of rows){
       const subject=schools[id].courses[c.code]
-      assert.equal(c.credit,subject.credit,c.code)
+      const sittings=schools[id].tracks[0].plan.flat(2).filter(slot=>slot.code===c.code).length
+      assert.equal(c.credit,subject.credit*(subject.repeatLimit>1?Math.max(1,sittings):1),c.code)
       assert.equal(c.scores.length,weights.length)
       assert.ok(c.scores.every(v=>v>=0&&v<=10&&Number.isInteger(v*2)))
       assert.ok(c.assessment&&c.content&&c.value&&c.pre&&c.source)
@@ -29,7 +30,7 @@ test('each rating matches one handbook course and extras stay outside reference 
       if(ratingClass(id,c.code))gold.push(c.code)
     }
   }
-  assert.deepEqual(gold.sort(),['COMP30013','COMP3901','COMP4940','COMP4941','FIT4045','FIT4046','SCIE30001'])
+  assert.deepEqual(gold.sort(),['COMP30013','COMP3740','COMP3901','COMP4550','COMP4940','COMP4941','FIT4045','FIT4046','SCIE30001','SCNC2021','SCNC3021'])
 })
 test('use exact scores at grade boundaries, never infer an unreviewed grade',()=>{
   assert.equal(sum(weights),100)

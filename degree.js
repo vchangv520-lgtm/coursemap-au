@@ -11,6 +11,7 @@ export function allocateAreas(areas,entries,id) {
   const usable=Array.from(new Map(entries.map(e=>[e.code,e])).values())
   const groups=areas.flatMap(area=>{
     let local=usable.map(e=>id==='melb'&&e.course.level<3 ? {...e} : e)
+    if(area.id==='CSCI-MAJ'&&id==='anu')local=local.filter(e=>e.type.startsWith('主修'))
     if(area.id==='MATHC2')local=local.filter(e=>e.type==='自由选修'||['MATH1141','MATH1241'].includes(e.code))
     if(id==='monash'||area.baseId){
       const priority=e=>({'主修选修':0,'主修必修':0,'自由选修':1})[e.type]??2
@@ -151,6 +152,7 @@ export function degreeCheck(school,track,plan,areas,entries,full) {
     stats.push({label:'以上选修中 COMP 4/6/9 级',actual:sum(electives.filter(e=>e.course.pools?.includes('upper')??/^COMP[469]/.test(e.code))),min:30})
     warnings.push('2028 年起按双学期模拟，实际开课和论文安排须复核。')
   }
+  school.source.progressChecks?.({entries,stats,errors,warnings,full})
   const major=areas.find(a=>a.kind==='major')
   for(const {code,course} of entries){
     if(course.onlyMajors?.length&&!course.onlyMajors.includes(major?.id)){

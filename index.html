@@ -4,14 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f8fb">
-  <meta name="description" content="对比 Monash 人工智能高级荣誉学士、UNSW 高级计算机科学荣誉学士与墨尔本大学理学学士。按 2027 入学路径模拟选课，检查学分、先修课与专业要求。">
+  <meta name="description" content="对比 Monash 人工智能高级荣誉学士、UNSW 高级计算机科学荣誉学士、墨尔本大学理学学士与 ANU 进阶理学荣誉学士。按 2027 入学路径模拟选课，检查学分、先修课与专业要求。">
   <title>CourseMap · 2027 澳洲本科选课对比</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
   <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./ai-page.css?v=2027-ratings">
+  <link rel="stylesheet" href="./style.css?v=2027-anu">
+  <link rel="stylesheet" href="./ai-page.css?v=2027-anu">
   <link rel="stylesheet" href="./ratings.css">
-  <script type="module" src="./app.js?v=2027-ratings"></script>
+  <script type="importmap">
+    {"imports":{
+      "./catalogues.js":"./catalogues.js?v=2027-anu",
+      "./rating-ui.js":"./rating-ui.js?v=2027-anu",
+      "./data/ratings.js":"./data/ratings.js?v=2027-anu",
+      "./ai-plans.js":"./ai-plans.js?v=2027-anu",
+      "./degree.js":"./degree.js?v=2027-anu",
+      "./eligibility.js":"./eligibility.js?v=2027-anu",
+      "./topics.js":"./topics.js?v=2027-anu"
+    }}
+  </script>
+  <script type="module" src="./app.js?v=2027-anu"></script>
 </head>
 <body>
   <header id="header"></header>

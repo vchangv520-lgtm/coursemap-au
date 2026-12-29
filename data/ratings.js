@@ -1,4 +1,6 @@
 // 2027 reference study plans. Each rating is keyed by university and course code.
+import {anuReference, anuAdditional} from './anu-plan.js'
+
 export const referencePlans = [
   {
     "id": "unsw",
@@ -1753,11 +1755,13 @@ export const referencePlans = [
         "assessment": "作业 20%、小测 5%、课堂参与 15%、期末考试 60%。"
       }
     ]
-  }
+  },
+  anuReference
 ]
 
 // Additional courses in the planner and AI route presets, outside reference totals.
 export const additionalCourses = {
+  anu: anuAdditional,
   "unsw": [
     {
       "code": "PSYC1011",

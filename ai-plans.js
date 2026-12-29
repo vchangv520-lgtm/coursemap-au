@@ -1,6 +1,7 @@
 // Comparisons use the planner's existing slot types and validation. A row is
 // ordered by teaching period. The second field identifies the credit bucket.
 import {preset,template} from './engine.js'
+import {ratingFor} from './ratings.js'
 import {possible} from './schedule.js'
 import unswDegree from './data/unsw.js'
 
@@ -55,7 +56,7 @@ export function aiPlans(schools,matched=false) {
   const elective=mon.picks.indexOf('FIT2175')
   if(elective<0)throw new Error('请复核 Monash CS 主修的剩余自由选修位')
   mon.picks[elective]='FIT3155'
-  return [unswPlan(unsw,'cs',matched),unswPlan(unsw,'ai',matched),mon]
+  return [unswPlan(unsw,'cs',matched),unswPlan(unsw,'ai',matched),mon,preset(schools.anu)]
 }
 
 // All comparisons use the entire degree before narrowing to a single year.
@@ -70,7 +71,7 @@ export function difference(a,b) {
   })
 }
 
-// Editorial view for the three locked examples only, one category per unit.
+// Editorial view for the four locked examples only, one category per unit.
 // Both AI practice projects stay in the project row. These are not official
 // credit buckets or a judgement about the intensity of a course.
 export function subjectMix(models){
@@ -84,8 +85,11 @@ export function subjectMix(models){
     ['研究与论文','COMP4940 COMP4941 FIT5125 FIT4045 FIT4046'],
     ['伦理与跨学科','COMP4920 PSYC1011 ARTS1690 ARTS1691 FIT1066']
   ]
-  return topics.map(([title,values])=>{
+  const anuFields=['人工智能','数学','算法','系统','工程','项目','研究','跨学科']
+  return topics.map(([title,values],i)=>{
     const set=new Set(typeof values==='string'?values.split(' '):values)
-    return {title,columns:models.map(m=>m.entries.filter(e=>set.has(e.code)))}
+    return {title,columns:models.map(m=>m.entries.filter(e=>m.school.id==='anu'
+      ? ratingFor('anu',e.code)?.field===anuFields[i]
+      : set.has(e.code)))}
   })
 }

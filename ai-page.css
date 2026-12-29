@@ -9,7 +9,7 @@
 .route-copy a,.route-home{gap:5px;font-weight:550}
 .route-copy span,.route-home{color:#606b81}
 .route-copy button{margin-left:auto}
-.route-reading .wrap{max-width:1250px}
+.route-reading .wrap{max-width:1440px}
 .route-reading #main{padding-bottom:22px}
 .route-header{min-height:68px;gap:24px}
 .route-header .btn{font-size:13px;height:36px}
@@ -29,10 +29,11 @@
 .route-switch .toggle a{font-weight:580;height:32px;color:#505a6d;padding:0 15px;white-space:nowrap;border-radius:7px}
 .route-switch .toggle .on{color:var(--primary)}
 .route-switch .toggle a:not(.on):hover{background:#f8f9fc}
-.route-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.route-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
 .r0{--route:#4b42b3;--wash:#eeecfc}
 .r1{--route:#8b5219;--wash:#fff1d3}
 .r2{--route:#136a70;--wash:#def3f0}
+.r3{--route:#245397;--wash:#e2effe}
 .route-grid article,.route-compare{background:white;border:1px solid var(--line);overflow:hidden;border-radius:14px;box-shadow:var(--shadow)}
 .route-profiles article,.route-rules article{display:flex;flex-direction:column;padding:20px 22px;background:linear-gradient(155deg,var(--wash),#fff 85%)}
 .route-label{color:var(--route);gap:9px;font-size:15px;font-weight:650;line-height:1.3}
@@ -98,7 +99,7 @@
 .route-guards b{color:var(--ink)}
 .route-reading footer{gap:20px}
 .route-print-head,.route-print-only{display:none}
-@media(max-width:1090px){
+@media screen and (max-width:1390px){
   .route-grid{gap:10px}
   .route-profiles article,.route-rules article{padding:17px}
   .route-card-head,.route-term,.route-card-end{padding-inline:13px}
@@ -193,6 +194,9 @@
   .pair{padding-inline:0}
   .pair a,.pair a strong,.pair b{font-size:10.5px}
   .route-header .brand{font-size:15px}
+  .route-header .btn{padding-inline:5px;font-size:11px}
+  .route-header{gap:5px}
+  .route-header .tools{gap:4px}
 }
 @media print{
   body.route-reading{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -203,7 +207,7 @@
   .route-print-head{display:flex;align-items:center;justify-content:space-between;font-size:9pt;letter-spacing:.6px;color:#575391;border-bottom:1px solid #dcddea;padding:1mm 0 2.5mm;margin-bottom:4mm}
   .route-print-only{display:block;margin-top:5mm;padding:4mm;background:#f3f4fa;color:#46516a;font-size:9.5pt;border-radius:3mm}
   .route-title h1{font-size:21pt}
-  .route-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm;margin-top:4mm}
+  .route-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4mm;margin-top:4mm}
   .route-grid article,.route-compare{box-shadow:none}
   .route-compare{padding:4mm 5mm;margin-top:4mm}
   .route-intro h2{font-size:16pt}
@@ -213,14 +217,14 @@
   .route-overlap{flex-direction:row;align-items:center}
   .route-blocks{max-width:30%}
   .route-blocks i{height:6mm}
-  .route-label,.route-card-head .route-label{font-size:11pt}
-  .route-card-head,.route-card-end{padding:2.5mm 4mm}
-  .route-term{padding:0 4mm}
+  .route-label,.route-card-head .route-label{font-size:9.5pt;gap:1.4mm}
+  .route-card-head,.route-card-end{padding:2.5mm 2.6mm}
+  .route-term{padding:0 2.6mm}
   .route-term h4{font-size:10pt;padding:1.7mm 0 1mm}
   .route-card-head small,.route-term h4 small,.route-card-end{font-size:8pt}
   .route-subject{padding:1.1mm 0}
-  .route-code{gap:1.8mm}
-  .route-code strong{font-size:9.5pt}
+  .route-code{gap:1mm}
+  .route-code strong{font-size:9pt}
   .route-code small,.route-code em{font-size:7.7pt}
   .route-course-name{font-size:9pt;margin-top:.5mm}
   .route-subject:last-child{margin-bottom:1mm}
@@ -243,7 +247,7 @@
   .year-sheet .route-limit{margin-top:2.5mm}
 }
 .mix-box{background:white;margin-top:20px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-.mix-columns{display:grid;align-items:center;grid-template-columns:17% repeat(3,minmax(0,1fr));column-gap:4%;padding:13px 19px}
+.mix-columns{display:grid;align-items:center;grid-template-columns:17% repeat(4,minmax(0,1fr));column-gap:4%;padding:13px 19px}
 .mix-head,.mix-total{background:#f0f1f8}
 .mix-head .route-label{font-size:14px}
 .mix-row{border-top:1px solid #e9edf5}
@@ -259,12 +263,15 @@
 .mix-value span{display:block;height:100%;border-radius:3px;background:var(--route)}
 .mix-value b{min-width:22px;text-align:right}
 .mix-total b:not(:first-child){text-align:right}
-.mix-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:16px 20px}
+.mix-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding:16px 20px}
 .mix-list .route-label{margin-bottom:10px;font-size:13px}
 .mix-list a{color:#364361;line-height:1.4;padding:6px 0;font-size:12.5px}
 .mix-list a:hover{color:var(--primary)}
 .mix-list b{font-size:12px}
 .mix-list small{margin-left:auto;white-space:nowrap;color:#68758c}
+@media screen and (min-width:791px) and (max-width:1180px){
+  .route-grid,.mix-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:960px){
   .mix-columns{column-gap:2%;padding:12px}
   .mix-head .route-label{font-size:12px}
@@ -272,7 +279,7 @@
   .mix-list{gap:14px;padding:12px}
 }
 @media(max-width:790px){
-  .mix-columns{grid-template-columns:minmax(94px,30%) repeat(3,1fr);padding:12px 9px;gap:8px;font-size:12px}
+  .mix-columns{grid-template-columns:minmax(94px,30%) repeat(4,minmax(0,1fr));padding:12px 8px;gap:4px;font-size:12px}
   .mix-head .route-label{font-size:0;gap:0;justify-content:center}
   .mix-value{flex-direction:column-reverse;gap:4px}
   .mix-value i{height:6px;flex:none;width:100%}
@@ -285,7 +292,7 @@
   .route-print-only{margin-top:2.5mm;padding:2.5mm 3mm;font-size:8.5pt}
   .route-intro-sheet .pair a{padding-block:1.3mm}
   .route-intro-sheet .route-compare{padding-block:3mm}
-  .route-intro-sheet .route-profiles h3{margin-block:3mm 1mm;font-size:14pt}
+  .route-intro-sheet .route-profiles h3{margin-block:3mm 1mm;font-size:12pt}
   .mix-box{margin-top:3.5mm}
   .mix-columns{padding:2mm 4mm;font-size:9.5pt;column-gap:3%}
   .mix-head .route-label{font-size:9.5pt}
@@ -300,6 +307,7 @@
   .mix-head .r0:after{content:"CS"}
   .mix-head .r1:after{content:"AI"}
   .mix-head .r2:after{content:"BAI"}
+  .mix-head .r3:after{content:"ANU"}
 }
 @media print{
   .screen-hint,.route-alert a{display:none}
@@ -308,6 +316,11 @@
   .route-intro-sheet .pair a{padding-block:1mm}
   .route-intro-sheet .route-caption{margin-top:2mm}
   .route-rules .route-sources{gap:2mm;font-size:8pt}
+  .route-rules li{padding-block:1mm;font-size:9pt}
+  .route-rules ul{margin:2mm 0}
+  .rules-sheet .route-guards{margin-top:3mm}
+  .rules-sheet .route-guards p{font-size:9pt;line-height:1.4;margin-top:1mm}
+  .rules-sheet .route-rules p{font-size:9pt;line-height:1.45}
   .route-rules .route-sources a{font-size:8pt}
 }
 

@@ -1,5 +1,5 @@
 import {entryYear} from './engine.js'
-import {action,esc,icon,meta,link} from './ui.js?v=2027-ratings'
+import {action,esc,icon,meta,link} from './ui.js?v=2027-anu'
 import {dim,weights,gradeNames,gradeBadge,ratingClass,ratingFor,score,summarize} from './ratings.js'
 
 export const ratingBar=showGeneral=>`<div class="rating-bar">
@@ -27,7 +27,7 @@ export function ratingDetail(id,code) {
 }
 
 function summaryContent(models,years,omit) {
-  const columns=models.filter(m=>years===3||m.school.id!=='melb').map(m=>{
+  const columns=models.filter(m=>m.track.plan.length>=years).map(m=>{
     const entries=m.entries.filter(e=>e.year<entryYear+years)
     const stats=summarize(entries,m.school.id,omit)
     const empty=m.slots.filter(e=>!e.code&&e.year<entryYear+years).length
@@ -36,7 +36,7 @@ function summaryContent(models,years,omit) {
   if(!columns.length)return '<p>当前仅有墨大三年制方案。请切回三年版，或添加四年制方案。</p>'
   const row=(label,render,cls='')=>`<tr class="${cls}"><th scope="row">${label}</th>${columns.map(c=>`<td>${render(c)}</td>`).join('')}</tr>`
   const fields=[...new Set(columns.flatMap(c=>[...c.fields.keys()]))]
-  return `<p class="subtle">${years===3?'只统计当前方案的前三年。四年制项目仍需完成第四年。':'统计当前 UNSW 和 Monash 方案的四年课程，含荣誉年。'}学分使用各校单位，均分按已评分学分加权。待选、未评分均不拉低均分。</p>
+  return `<p class="subtle">${years===3?'只统计当前方案的前三年。四年制项目仍需完成第四年。':'统计当前四年制方案，含荣誉年。ANU 的 COMP4550 分两学期各计 12 units。'}学分使用各校单位，均分按已评分学分加权。待选、未评分均不拉低均分。</p>
     <div class="rating-scroll"><table class="rating-table">
     <thead><tr><th scope="col">当前方案</th>${columns.map(({school:s,track:t})=>`<th scope="col">${meta[s.id].name} · ${s.unit}<small>${esc(t.zh)}</small></th>`).join('')}</tr></thead>
     <tbody>${row('适配均分',c=>c.mean?.toFixed(2)??'—','rating-average')}

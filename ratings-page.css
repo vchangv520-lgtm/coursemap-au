@@ -57,3 +57,36 @@ header .wide{flex-wrap:wrap;gap:6px;padding-block:9px}.brand{font-size:14px}nav{
 @media(max-width:365px){main,.wide{padding-inline:9px}.panel{padding:11px}.mobileVal{flex-direction:column;gap:1px;align-items:center}.grid{grid-template-columns:1fr 45px 32px 16px;gap:5px}.grade{min-width:32px}.tscore{font-size:14px}.year .rhs{display:none}.school{padding-inline:1px}.meta{gap:3px}.stat .seal{display:none}td small{font-size:10px}}
 @media print{body,main{background:white;margin:0;padding:0}header,.actions,.foot,.toolbar,.switch,.arrow,.sort,.check{display:none!important}.item,.panel tr{break-inside:avoid}.sheet,.panel{overflow:visible;box-shadow:none}.grid{min-height:50px!important}.stat{break-inside:avoid}.hero{padding:10px 0}.gold:after{animation:none!important}*{print-color-adjust:exact}}
 .brand{color:inherit;text-decoration:none}
+/* Four colleges in the first three years, three in the honours comparison. */
+.schools .school{gap:10px;padding-inline:13px}
+.schools .school .num{white-space:nowrap}
+.schools .school .sub{line-height:1.35}
+@media(min-width:761px) and (max-width:1160px){
+ .schools .school .num{display:none}
+ .multi.n-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .break td small{display:block;margin-left:0;min-width:0}
+}
+@media(max-width:760px){
+ .schools .school{padding-inline:4px}
+ .break th .sub{display:block}
+ .break th,.break td{padding-inline:3px}
+ .break td small{line-height:1.4}
+}
+@media(min-width:521px) and (max-width:760px){
+ .multi.n-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .schools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .schools .school{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;padding:8px 12px}
+ .schools .school .seal{display:inline-grid;width:30px;height:30px}
+ .schools .school .seal svg{width:21px;height:21px}
+ .schools .school .abbr{margin-top:1px}
+ .panel:has(.break){overflow-x:auto}
+ .break{table-layout:fixed}
+ .break th,.break td{font-size:11px;overflow-wrap:anywhere}
+ .break th:first-child,.break td:first-child{width:21%}
+ .break td small{font-size:10px}
+ .break .inspect{font-size:14px;min-height:30px}
+ .break .drill td{width:auto}
+ .break tr.total td:first-child,.break tr.total td:last-child{padding-inline:2px}
+}

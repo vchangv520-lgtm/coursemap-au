@@ -1,3 +1,4 @@
+import anu from './data/anu.js'
 import monash from './data/monash.js'
 import unsw from './data/unsw.js'
 import melb from './data/melb.js'
@@ -9,5 +10,6 @@ import {expand} from './catalogue.js'
 export default {
   monash:expand(monash,monashDirectory),
   unsw:expand(unsw,unswDirectory),
-  melb:expand(melb,melbDirectory)
+  melb:expand(melb,melbDirectory),
+  anu
 }

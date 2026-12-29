@@ -1,17 +1,17 @@
 import {ratingBar,ratingDetail,openRatingSummary} from './rating-ui.js'
 import {ratingColumns,dim} from './ratings.js'
 import {aiPlans} from './ai-plans.js'
-import {routePage} from './ai-page.js?v=2027-ratings'
+import {routePage} from './ai-page.js?v=2027-anu'
 import schools from './catalogues.js'
 import {areaFit} from './degree.js'
 import {shifted,specialPeriods,timeCode,completedBefore} from './schedule.js'
 import {kindNames,poolNames} from './catalogue.js'
-import {areaButton} from './ui.js?v=2027-ratings'
-import {actualPeriods,sourceLabel,degreeStats,matches,select,optionalPeriods,chooseCourse,coverage,areaDetails,pendingText,placeCourse,searchable,libraryFilters,renderResults} from './directory-ui.js?v=2027-ratings'
+import {areaButton} from './ui.js?v=2027-anu'
+import {actualPeriods,sourceLabel,degreeStats,matches,select,optionalPeriods,chooseCourse,coverage,areaDetails,pendingText,placeCourse,searchable,libraryFilters,renderResults} from './directory-ui.js?v=2027-anu'
 import {entryYear,formatTerm,credits,group,choices,level,isChoice,preset,resolve,replace,swap,blockReason,newIssues,proposeChoice} from './engine.js'
 import {fields} from './eligibility.js'
 import {topics} from './topics.js'
-import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js?v=2027-ratings'
+import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,titleBar,years,projectTop,yearPanel,requirements,overview,printable} from './ui.js?v=2027-anu'
 
 
 const catalog = Object.values(schools)
@@ -20,7 +20,7 @@ const routeMode=params.get('compare')==='ai'
 const matched=routeMode && params.get('mode')==='matched'
 const reading=routeMode && params.get('edit')!=='1'
 const storageKey = 'coursemap:au:2027:v1'+(routeMode?':ai:'+(matched?'matched':'engineering'):'')
-const maxPanels = 4
+const maxPanels = 5
 const $ = q => document.querySelector(q)
 const dialog = $('#dialog')
 const main = $('#main')
@@ -65,6 +65,10 @@ function load() {
     if(!raw)return
     const item=JSON.parse(raw)
     plans=validatePlans(item.plans,true)
+    // Upgrade the previous three-column workspace once, without resetting any
+    // edits, reinstating removed columns, or modifying imported share links.
+    if (!item.anuVersion && plans.length===3 && !plans.some(p=>p.id==='anu') &&
+        (routeMode || new Set(plans.map(p=>p.id)).size===3)) plans.push(preset(schools.anu))
     year=[0,1,2,3].includes(item.year)?item.year:0
     lang=item.lang==='en'?'en':'zh'
     showGeneral=item.showGeneral===true
@@ -72,7 +76,7 @@ function load() {
 }
 function save() {
   try {
-    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang,showGeneral}))
+    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang,showGeneral,anuVersion:1}))
     saved=true
   } catch { saved=false }
 }
@@ -137,7 +141,9 @@ function render() {
   {
     rail.scrollLeft=rail.children[activeColumn].offsetLeft-first.offsetLeft
     rail.addEventListener('scroll',()=>{
-      const i=Math.round(rail.scrollLeft/(first.offsetWidth+16))
+      const end=rail.scrollWidth-rail.clientWidth
+      const i=end>0&&rail.scrollLeft>=end-1 ? models.length-1 :
+        Math.round(rail.scrollLeft/(first.offsetWidth+parseFloat(getComputedStyle(rail).columnGap)))
       if(i!==activeColumn && i<models.length) {
         activeColumn=i
         document.querySelectorAll('.panels-nav .pill').forEach((btn,j)=>btn.classList.toggle('current',j===i))
@@ -316,6 +322,7 @@ function chooseTrack(s,p) {
   show(info.name+' · '+info.label,html)
 }
 function pickAreas(s,p){
+  if(s.id==='anu')return areaPage(s,p,0)
   const m=models[p]
   const rows=s.areas.map((a,i)=>({a,i,fit:areaFit(s,m?.track,a)}))
   let q='',kind=''
@@ -345,7 +352,7 @@ function pickAreas(s,p){
 function areaPage(s,p,k) {
   const a=s.areas[k],m=models[p],chosen=m?.areas.includes(a)
   const flexible=s.id==='melb'&&a.kind==='major'&&chosen&&m.plan.track!=='open'
-  const last=s.id==='melb'&&a.kind==='major'&&chosen&&!flexible
+  const last=(s.id==='melb'||s.id==='anu')&&a.kind==='major'&&chosen&&!flexible
   const btn=flexible?'转为自选课表':last?'当前主修':chosen?'移除此方向':a.kind==='major'?'选作主修':a.kind==='minor'?'加入辅修':'选作专项'
   show(kindNames[a.kind]+'要求',areaDetails(m,s,a,m?.entries||[],m&&!chosen),
     {buttons:action('back','返回','btn white')+action('selectArea:'+p+':'+s.id+':'+k,btn,'btn primary','',!!a.blocked||!!last)})
@@ -576,7 +583,7 @@ function help() {
     <h3>先看示例，再排自己的课</h3>
     <p>默认按 2027 年初入学排好全部学年。选择 Year 1 至 Year 4 逐年对比，点「四年总览」可查看完整路径。</p>
     <h4>添加、移除与切换</h4><p>点「添加对比」可再选一次同校的不同方向。点击每栏的方向名称切换方案，右上角 × 可移除该栏。在窄屏上可横滑切换。</p>
-    <h4>按专业自选</h4><p>每所学校的方向栏下方可打开主辅修目录。选择后查看课程组，点击组内科目可以选入自己的课表。选修可以用不同学分的科目组合，同学期有足够同类空位时可合并额度。特殊教学期从「调整学期」进入。</p>
+    <h4>按专业自选</h4><p>各栏下方可以查看已收录的方向与课程组。ANU 预设计算机科学主修，AI 科研是选课建议。选择后查看课程组，点击组内科目可以选入自己的课表。选修可以用不同学分的科目组合，同学期有足够同类空位时可合并额度。特殊教学期从「调整学期」进入。</p>
     <h4>换课与调整学期</h4><p>点课程右侧的 ⓘ 查看内容、条件与官方链接。有下拉箭头的课程可以换选。点击课程也能调整学期或留空。点方向旁的 ··· 可以只预填固定课，或从空白模板开始。</p>
     <h4>检查与保存</h4><p>系统按先后顺序检查已录入的先修、同修、互斥、开课学期和学分要求。留空可能造成后续冲突，点「选课检查」可逐项定位。撤销与重做只在本次页面有效。</p>
     ${banner('info','本工具用于模拟，手册目录包含不同校区和开放条件的记录。待核实项目只用于草稿。学生背景、成绩、实习和学院批准、未来的实际开课及时间冲突须自行核对。仅读写当前浏览器的本地存储，分享链接包含方案内容。')}
@@ -673,7 +680,7 @@ document.addEventListener('click',e=>{
       render()
       return resetView()
     case 'ratingSummary':return openRatingSummary(show,models,year===3?4:3)
-    case 'resetRoutes':return confirmAction('重置这一组 AI 路线副本？','<p>将恢复这三条路线的示例课表。三校主页与另一组 AI 选修副本不受影响。</p>','确认重置',()=>push(create(),'已恢复路线副本'))
+    case 'resetRoutes':return confirmAction('重置这一组 AI 路线副本？','<p>将恢复这四条路线的示例课表。四校主页与另一组 AI 选修副本不受影响。</p>','确认重置',()=>push(create(),'已恢复路线副本'))
     case 'jump':
     case 'year':close();view=0;year=p;render();return resetView()
     case 'lang':lang=x;return render()
@@ -774,6 +781,8 @@ function openLinkedDirectory(){
 if(!reading){
   load()
   openLinkedDirectory()
+  const target=plans.findIndex(plan=>plan.id===params.get('school'))
+  if(target>=0)activeColumn=target
 }
 render()
 if(!reading)importPlan()

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import schools from '../catalogues.js'
 import {credits,periods,resolve,replace,blockReason,swap} from '../engine.js'
 import {aiPlans,aiList,difference,subjectMix} from '../ai-plans.js'
+import {ratingFor} from '../ratings.js'
 import {routePage} from '../ai-page.js'
 
 const routes=matched=>aiPlans(schools,matched).map(p=>resolve(schools[p.id],p))
@@ -14,7 +15,7 @@ const replacement=(m,code,next)=>replace(m.plan,find(m,code).id,next)
 for(const matched of [false,true]){
   test('AI comparison '+(matched?'matched':'engineering')+' meets calendar, credit, pre-thesis and category rules',()=>{
     const models=routes(matched)
-    assert.deepEqual(models.map(m=>m.school.code+'.'+m.plan.track),['3779.cs','3779.ai','C3002.cs'])
+    assert.deepEqual(models.map(m=>m.school.code+'.'+m.plan.track),['3779.cs','3779.ai','C3002.cs','ASCAD.ai'])
     for(const [i,m] of models.entries()){
       assert.deepEqual(m.issues,[])
       assert.equal(m.missing,0)
@@ -26,15 +27,15 @@ for(const matched of [false,true]){
       for(let year=2027;year<=2030;year++){
         const rows=m.entries.filter(e=>e.year===year)
         const terms=periods(rows)
-        assert.deepEqual(terms.map(t=>[t[0].term,credits(t)]),i!==2&&year===2027?
+        assert.deepEqual(terms.map(t=>[t[0].term,credits(t)]),i<2&&year===2027?
           [['T1',18],['T2',18],['T3',12]]:[['S1',24],['S2',24]])
       }
-      assert.equal(new Set(codes(m.entries)).size,m.entries.length)
+      assert.equal(new Set(codes(m.entries)).size,m.entries.length-(i===3?1:0))
       for(const e of m.entries){
         assert.ok(e.course.url.includes('2027')&&e.course.url.endsWith(e.code))
         assert.ok(e.course.desc.length>20)
       }
-      if(i===2)continue
+      if(i>=2)continue
       const prior=m.entries.filter(e=>e.year<2030)
       assert.equal(credits(prior),144)
       assert.equal(credits(prior.filter(e=>e.type==='必修')),66)
@@ -44,7 +45,7 @@ for(const matched of [false,true]){
       assert.ok(m.entries.filter(e=>e.type==='通识').every(e=>e.course.pools.includes('gen')))
     }
     const {content}=routePage(models,matched)
-    assert.equal(content.match(/class="route-unit route-subject/g).length,94)
+    assert.equal(content.match(/class="route-unit route-subject/g).length,124)
     assert.equal(content.match(/class="route-sheet year-sheet/g).length,4)
     assert.ok(content.includes((matched?'31':'28')+' / 31'))
     assert.ok(!content.includes('undefined'))
@@ -116,6 +117,20 @@ test('C3002 allocates two shared units only, completes six extra CS units and re
   assert.ok(m.warnings.some(x=>x.includes('FIT2004')))
   assert.ok(marked(m,{wam:69}).length)
 })
+test('ANU uses a single project over consecutive terms with conditional AI research highlights',()=>{
+  for(const matched of [false,true]){
+    const models=routes(matched)
+    const anu=models[3]
+    assert.equal(anu.entries.length,30)
+    const project=anu.entries.filter(e=>e.code==='COMP4550')
+    assert.deepEqual(project.map(e=>[e.year,e.term,e.course.credit]),[[2030,'S1',12],[2030,'S2',12]])
+    assert.deepEqual(codes(anu.entries.filter(e=>ratingFor('anu',e.code).research)),['COMP3740','COMP4550','COMP4550','SCNC2021','SCNC3021'])
+    const {content}=routePage(models,matched)
+    assert.ok(content.includes('ANU · CS 主修 + AI 科研'))
+    assert.ok(content.includes('/2027/specialisation/COMP-HSPC'))
+    assert.equal(content.match(/class="route-unit route-subject +ai-research" data-act="info:3:/g).length,5)
+  }
+})
 test('The thematic comparison covers every unit once without counting cross-credited courses twice',()=>{
   for(const matched of [false,true]){
     const models=routes(matched)
@@ -125,7 +140,7 @@ test('The thematic comparison covers every unit once without counting cross-cred
       assert.deepEqual(codes(list),codes(m.entries))
       assert.equal(credits(list),192)
     }
-    assert.deepEqual(mix[0].columns.map(credits),[66,matched?66:48,54])
+    assert.deepEqual(mix[0].columns.map(credits),[66,matched?66:48,54,30])
     const page=routePage(models,matched)
     assert.equal(page.content.match(/class="route-sheet /g).length,7)
   }
