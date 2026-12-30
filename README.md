@@ -42,6 +42,14 @@ AI 科研是为计算机科学主修设计的选课组合。前三年 144 units�
 | [墨大 B-SCI](https://handbook.unimelb.edu.au/2027/courses/b-sci/course-structure) | [46 个主修、8 个专项](https://handbook.unimelb.edu.au/2027/courses/b-sci/majors-minors-specialisations)，[364 条理科科目](https://handbook.unimelb.edu.au/2027/components/b-sci-stdopt-1/course-structure)、[971 条广度课](https://handbook.unimelb.edu.au/search?breadth_course_codes%5B%5D=B-SCI&types%5B%5D=subject&year=2027)，另有 SCIE10005 | 300 分，1 个主修，最多 1 个本科专项。可只保留必修，从自选课表开始 |
 | [ANU ASCAD](https://programsandcourses.anu.edu.au/2027/program/ASCAD) | [计算机科学主修](https://programsandcourses.anu.edu.au/2027/major/CSCI-MAJ) 与 [计算机科学荣誉年](https://programsandcourses.anu.edu.au/2027/specialisation/COMP-HSPC) 相关的 58 门课程 | 192 units，29 门推荐课与 29 门替换选项 |
 
+### 墨大 AI 科研推荐
+
+[套用 24 门推荐课](https://vchangv520-lgtm.github.io/coursemap-au/?school=melb&apply=research) · [查看每门评分](https://vchangv520-lgtm.github.io/coursemap-au/ratings.html?school=melb)
+
+墨大默认从评分页读取六个学期的课号，采用可编辑的 BSc 自选课表，预选计算与软件系统主修和人工智能专项。未调整的旧 AI 示例会自动更新一次。已编辑的课表可从墨大栏选择「套用推荐」，其他学校的安排和成绩假设保持不变。
+
+[COMP30026 手册](https://handbook.unimelb.edu.au/2027/subjects/comp30026/print) 说明从 2028 年起要求先修 MAST20036。原版保留 MAST20005，并标出这一冲突。点「补齐先修」后，大二上修 MAST20036，大二下修 MAST20004，移出 MAST20005。两版各 300 分，保留 COMP30013 和 SCIE30001，需分别申请。选课页结算跟随当前课程，评分页仍展示推荐原版。
+
 ### 墨大单科核对进度
 
 2027 年 B-SCI 的 1,336 条记录中，有 6 条永久停开记录仅供查阅。其余 1,330 门的代码与学分已与校方 EFTSL 表核对。单科页核对数量包含有资格限制的科目。能否排入还取决于开课学期、个人成绩、先修、同修、互斥及学院批准。

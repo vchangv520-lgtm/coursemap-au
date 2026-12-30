@@ -1272,7 +1272,7 @@ export const referencePlans = [
       ]
     ],
     "plan": "按 2027 年 BSc 规划，每年 100 pt，假设可直修微积分 II、线性代数。CSS 主修 100 pt。AI 专项 50 pt，其中 COMP20007、COMP20008 与主修共享 25 pt，再选 COMP30024、COMP30027。总学分不重计。50 pt 广度选语言学和经济学。",
-    "risk": "大二下的 COMP30013 与大三下的 SCIE30001 按两项不同的 AI 课题估算。两门课没有列彼此为互斥科目，仍需分别获得导师与学院批准。若只有一个名额，另一处选修需重新选课、计分。首学期另须完成 Joining Melbourne Modules。",
+    "risk": "推荐原版缺少 2028 年起 COMP30026 要求的 MAST20036。可在选课页点「补齐先修」，将大二上改为 MAST20036，大二下改为 MAST20004，移出 MAST20005。大二下的 COMP30013 与大三下的 SCIE30001 按两项不同的 AI 课题估算。两门课没有列彼此为互斥科目，仍需分别获得导师与学院批准。若只有一个名额，另一处选修需重新选课、计分。首学期另须完成 Joining Melbourne Modules。",
     "courses": [
       {
         "code": "SCIE10005",
@@ -1686,7 +1686,7 @@ export const referencePlans = [
         "scores": [7.5, 10, 8.5, 5, 4],
         "content": "运用命题逻辑和谓词逻辑论证程序性质，再用文法、有限自动机与下推自动机分析形式语言，讨论可计算性边界。",
         "value": "适合研究受约束生成、符号推理和程序验证。形式化定义不会随框架过时，但对调优神经网络或管理大规模实验的直接训练较少。",
-        "pre": "COMP20007 或 COMP20003。与 COMP20004 互斥。",
+        "pre": "COMP20007 或 COMP20003。2028 年起还须先修 MAST20036。与 COMP20004 互斥。",
         "url": "https://handbook.unimelb.edu.au/2027/subjects/comp30026",
         "source": "2027 墨大手册 · 大纲、先修与考核",
         "confidence": "高",

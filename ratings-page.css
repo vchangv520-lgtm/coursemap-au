@@ -90,3 +90,8 @@ header .wide{flex-wrap:wrap;gap:6px;padding-block:9px}.brand{font-size:14px}nav{
  .break .drill td{width:auto}
  .break tr.total td:first-child,.break tr.total td:last-child{padding-inline:2px}
 }
+.melb-apply{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #d2e0fa;background:#edf3ff;border-radius:12px}
+.melb-apply>div{flex:1 1 400px}
+.melb-apply p{color:var(--mid);font-size:13px;margin-top:3px}
+.melb-apply .action{text-decoration:none}
+@media(max-width:560px){.melb-apply .action{width:100%;justify-content:center}}

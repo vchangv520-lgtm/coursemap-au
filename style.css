@@ -469,3 +469,15 @@ dialog::backdrop{background:#20243763;backdrop-filter:blur(3px)}
 @container(max-width:372px){.path-links{padding:0 15px 11px}.path-links button{font-size:11.5px}}
 @media(max-width:650px){.library-filters select{min-width:calc(50% - 5px)}.compact-filters select{min-width:28%;max-width:50%}.area-tools select{min-width:76px;max-width:100px;padding:0 6px;font-size:13px}.pick-tools{top:-17px}.stat-line{font-size:12px}.path-links{padding:0 16px 12px}.dialog-body .group{padding:0 10px}}
 .lib-guide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.lib-guide .inspect{white-space:nowrap}
+.melb .path-links{flex-wrap:wrap;gap:6px}
+.research-active,.path-links .use-research{border-radius:6px;padding:3px 6px;background:var(--pale);color:var(--primary);font-size:11.5px;font-weight:600;white-space:nowrap}
+.research-warning{align-items:center;flex-wrap:wrap}
+.research-warning>div{flex:1}
+.research-warning small{display:block;color:#805127;font-size:12px}
+.research-warning .btn{font-size:13px;height:34px;padding:0 12px;color:#8f4613;border-color:#ecc491}
+.research-warning .inspect{padding:4px 6px}
+@media(max-width:700px){
+ .research-warning>div{flex-basis:calc(100% - 32px)}
+ .research-warning>.ic{align-self:flex-start}
+ .research-warning .btn{margin-left:26px}
+}

@@ -55,6 +55,7 @@ export function projectTop(m,p) {
   </div>
   <div class="path-links">
     ${action('areas:'+p+':'+s.id,icon('library',15)+areaButton(s),'inspect')}
+    ${s.id==='melb'?(m.researchVersion==='original'?'<span class="research-active">推荐原版</span>':action('melbResearch:'+p,m.researchVersion==='adjusted'?'还原推荐':'套用推荐','inspect use-research')):''}
     ${m.areas.length?action('progress:'+p,'方向进度 '+icon('chevron-right',14),'inspect'):action('scope:'+s.id,'收录范围'+icon('chevron-right',14),'quiet-link')}
   </div>`
 }

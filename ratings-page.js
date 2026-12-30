@@ -63,7 +63,12 @@ function coursePage(){
    return `<div class="year">${label}<small>${list.length} 门 · ${credits(list)} ${s.unit}</small><span class="rhs">${num?goldLabel('科研 '+credits(list.filter(c=>c.research))+' '+s.unit):''}</span></div>${sel.map(c=>row(c,s)).join('')}${!state.breadth&&broad.length?masked(broad,s):''}`
  }).join('')
  return `${header('2027　/　科研推荐课表 · 独立于自选方案','AI 科研课程评分','面向美国科技公司 AI 研究岗与顶尖 AI 博士项目 · 点击课程查看依据、先修条件和分数构成',exportBtn())}
- <div class="schools" style="--n:${db.length}">${tabs}</div>${plan(s)}
+ <div class="schools" style="--n:${db.length}">${tabs}</div>
+ ${s.id==='melb'?`<div class="melb-apply">
+   <div><b>把这 24 门课填入墨大选课页</b><p>保留六个学期和四门广度课。原版缺少 ${web('https://handbook.unimelb.edu.au/2027/subjects/comp30026/print','COMP30026')} 从 2028 年起要求的 MAST20036，填入后可一键补齐。</p></div>
+   <a class="action primary" href="${location.protocol==='file:'?'https://vchangv520-lgtm.github.io/coursemap-au/':'./'}?school=melb&amp;apply=research">套用到选课页 ${icon('right')}</a>
+ </div>`:''}
+ ${plan(s)}
  <div class="toolbar headline"><div class="wrap"><h2>课程明细</h2>${goldLabel('金边为 AI 科研选题，需确认导师与题目')}</div>
  <div class="wrap">${state.sort!=='research'&&rows.some(general)?check('breadth',s.id==='melb'?'显示广度':'显示通识',state.breadth):''}<label class="sort">${icon('sort')}<select aria-label="课程排列方式" id="order">${[['all','按年级'],['score','总分从高到低'],['area','按学科'],['research','只看 AI 科研']].map(([id,t])=>`<option value="${id}" ${state.sort===id?'selected':''}>${t}</option>`).join('')}</select></label></div></div>
  <div class="sheet"><div class="grid thead"><span>课程名称 <small>代码 · 类别 · 学科</small></span><span>学分<small>${s.unit}</small></span>${dim.map((x,i)=>`<span>${x}<small>${weights[i]}%</small></span>`).join('')}<span>总分<small>满分 100</small></span><span>评级</span><span></span></div>${groups}</div>

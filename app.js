@@ -1,3 +1,4 @@
+import {researchPlan,upgradeMelbourne,describeMelbourne} from './melb-research.js'
 import {ratingBar,ratingDetail,openRatingSummary} from './rating-ui.js'
 import {ratingColumns,dim} from './ratings.js'
 import {aiPlans} from './ai-plans.js'
@@ -17,6 +18,7 @@ import {comparison,meta,esc,icon,ib,action,field,link,banner,badge,stamp,header,
 const catalog = Object.values(schools)
 const params=new URLSearchParams(location.search)
 const routeMode=params.get('compare')==='ai'
+const applyMelbourne=!routeMode&&params.get('apply')==='research'&&!location.hash.startsWith('#plan=')
 const matched=routeMode && params.get('mode')==='matched'
 const reading=routeMode && params.get('edit')!=='1'
 const storageKey = 'coursemap:au:2027:v1'+(routeMode?':ai:'+(matched?'matched':'engineering'):'')
@@ -25,8 +27,11 @@ const $ = q => document.querySelector(q)
 const dialog = $('#dialog')
 const main = $('#main')
 const undo = [], redo = []
-const create = () => routeMode?aiPlans(schools,matched):catalog.map(s=>preset(s))
-const lookup = plan => resolve(schools[plan.id],plan)
+const create = () => routeMode?aiPlans(schools,matched):catalog.map(s=>s.id==='melb'?researchPlan(s):preset(s))
+function lookup(plan){
+  const model=resolve(schools[plan.id],plan)
+  return plan.id==='melb'?describeMelbourne(model):model
+}
 let plans = create(), year=0, lang='zh', view=0, models=[], saved=true
 let activeColumn=0, showGeneral=false
 let layers=[], timer
@@ -69,6 +74,11 @@ function load() {
     // edits, reinstating removed columns, or modifying imported share links.
     if (!item.anuVersion && plans.length===3 && !plans.some(p=>p.id==='anu') &&
         (routeMode || new Set(plans.map(p=>p.id)).size===3)) plans.push(preset(schools.anu))
+    if(!item.melbResearchVersion&&!routeMode&&!location.hash.startsWith('#plan=')){
+      const previous=plans
+      plans=upgradeMelbourne(schools.melb,previous)
+      if(plans.some((p,i)=>p!==previous[i]))undo.push(previous)
+    }
     year=[0,1,2,3].includes(item.year)?item.year:0
     lang=item.lang==='en'?'en':'zh'
     showGeneral=item.showGeneral===true
@@ -76,7 +86,7 @@ function load() {
 }
 function save() {
   try {
-    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang,showGeneral,anuVersion:1}))
+    localStorage.setItem(storageKey,JSON.stringify({plans,year,lang,showGeneral,anuVersion:1,melbResearchVersion:1}))
     saved=true
   } catch { saved=false }
 }
@@ -114,7 +124,12 @@ function render() {
   const editing=`<div class="tools"><div class="history">${ib('undo','undo-2','撤销','','17',!undo.length)}${ib('redo','redo-2','重做','','17',!redo.length)}</div>${adding}</div>`
   activeColumn=Math.min(models.length-1,Math.max(0,activeColumn))
   const issues=models.reduce((n,m)=>n+m.issues.length,0)
-  const flags=issues ? action('issues',icon('triangle-alert',16)+issues+' 项选课冲突 · 点击排查','notice warning flags'):''
+  const original=models.findIndex(m=>m.researchVersion==='original')
+  const flags=original!==-1?`<div class="notice warning flags research-warning">
+    ${icon('triangle-alert',16)}<div><b>墨大推荐原版缺少一门先修课</b>　COMP30026 从 2028 年起要求先修 MAST20036。
+    <small>补齐后，大二上修 MAST20036，大二下修 MAST20004，移出 MAST20005。两门科研课不变。</small></div>
+    ${action('melbFix:'+original,'补齐先修','btn white')}${action('issues',issues+' 项冲突','inspect warn-text')}</div>`
+    :issues?action('issues',icon('triangle-alert',16)+issues+' 项选课冲突 · 点击排查','notice warning flags'):''
   const shortName=m=>{
     const repeated=models.filter(v=>v.school.id===m.school.id).length>1
     if(m.school.id!=='unsw'||!repeated)return meta[m.school.id].name
@@ -312,11 +327,35 @@ function addProgram() {
   show('添加对比',`<p>可再次添加同一所大学，对比不同方向。最多并排规划 ${maxPanels} 个项目。</p>`+
     catalog.map(s=>action('addtrack:'+s.id,`<span class="art"></span><b>${meta[s.id].name} · ${meta[s.id].cn}</b><span>${meta[s.id].degree} · ${s.code}</span>`,'campus sample '+s.id)).join(''))
 }
+function applyResearch(p,adjust=false){
+  if(p<0&&plans.length>=maxPanels)return toast('请先移除一个对比项目，再添加墨大方案')
+  const m=models[p]
+  if(m&&m.school.id!=='melb')return
+  const next=researchPlan(schools.melb,adjust,m?.plan.marks)
+  const apply=()=>{
+    view=0
+    if(adjust||year===3)year=1
+    if(m)update(p,next,adjust?'已补齐先修，保留两门科研课':'已套用墨大推荐原版，共 24 门课')
+    else{
+      activeColumn=plans.length
+      push([...plans,next],'已添加墨大推荐课表')
+    }
+    resetView()
+  }
+  if(m&&!m.researchVersion){
+    return confirmAction('套用墨大 AI 科研推荐课表？',
+      '<p>只替换这栏墨大三年的课程，保留成绩假设和其他学校的安排。可通过撤销恢复。</p>'+
+      '<p>24 门课包含大二下 COMP30013 和大三下 SCIE30001。原版缺少 COMP30026 的先修 MAST20036，套用后可一键补齐。</p>',
+      '套用推荐',apply)
+  }
+  apply()
+}
 function chooseTrack(s,p) {
   const info=meta[s.id],current=models[p]?.track
   const html=banner('git-branch',info.guide)+
     (s.areas.length?menu('areas:'+p+':'+s.id,'library',areaButton(s),'查看课程组、学分和手册，按目录自选'):'')+
     '<h4>'+(s.id==='unsw'?'学位专业方向':'预排示例')+'</h4>'+
+    (s.id==='melb'?menu('melbResearch:'+p,'graduation-cap','计算与软件系统 · AI 科研推荐','按评分页的 24 门课排入六个学期，含两项科研申请',models[p]?.researchVersion==='original'):'')+
     s.tracks.map((t,i)=>t.id==='open'?'':menu('settrack:'+p+':'+s.id+':'+i,'graduation-cap',t.zh,t.name,current?.id===t.id)).join('')+
     `<div class="links">${link(s.url,'查看学位 Handbook')}${action('scope:'+s.id,'数据覆盖与规则来源','inspect')}</div>`
   show(info.name+' · '+info.label,html)
@@ -464,7 +503,7 @@ function settings(m,p) {
     menuItem('degree','graduation-cap','学位要求','明确进阶、毕业要求及官方来源')+
     menuItem('core','list-restart','只预填固定课','还原建议学期，留空所有可换课的位置')+
     menuItem('empty','square-pen','从空白课表开始','保留课程结构，手动选入所有科目')+
-    menuItem('sample','rotate-ccw','恢复示例方案','重置这个项目的全部学年')+
+    (m.school.id==='melb'&&m.track.id==='open'?menuItem('melbResearch','rotate-ccw','套用 AI 科研推荐课表','填入评分页三年共 24 门课'):menuItem('sample','rotate-ccw','恢复示例方案','重置这个项目的全部学年'))+
     (p>0?menuItem('left','arrow-left','向左移一栏',''):'')+
     (p<plans.length-1?menuItem('right','arrow-right','向右移一栏',''):'') )
 }
@@ -701,6 +740,8 @@ document.addEventListener('click',e=>{
       activeColumn=index
       return push(next)
     }
+    case 'melbResearch':return applyResearch(p)
+    case 'melbFix':return applyResearch(p,true)
     case 'settings':return settings(m,p)
     case 'track':return chooseTrack(m.school,p)
     case 'addtrack':return chooseTrack(schools[x],-1)
@@ -783,9 +824,19 @@ if(!reading){
   openLinkedDirectory()
   const target=plans.findIndex(plan=>plan.id===params.get('school'))
   if(target>=0)activeColumn=target
+  if(applyMelbourne&&year===3)year=1
 }
 render()
-if(!reading)importPlan()
+if(!reading){
+  if(applyMelbourne){
+    if(!models.some(m=>m.researchVersion==='original'))applyResearch(models.findIndex(m=>m.school.id==='melb'))
+    // Consume this entry action once so a refresh keeps later edits.
+    const url=new URL(location.href)
+    url.searchParams.delete('apply')
+    history.replaceState(null,'',url)
+  }
+  importPlan()
+}
 else {
   const links=[...document.querySelectorAll('.route-jump a')]
   const markPosition=()=>{
